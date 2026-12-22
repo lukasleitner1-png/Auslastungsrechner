@@ -1,0 +1,269 @@
+/*
+ * Mitarbeiter-Auslastung – Rechenkern (ohne Oberfläche)
+ * ----------------------------------------------------
+ * Reine Logik ohne DOM: Auslastung pro Schicht, "Maximal schaffbar" und der Ablaufplan (Simulation).
+ * Einbinden im Browser:  <script src="auslastung-engine.js"><\/script>  -> window.AuslastungEngine
+ * Einbinden in Node:     const E = require('./auslastung-engine.js');
+ * Zuerst den Zustand (siehe README-Integration.md) übergeben:
+ *   E.setState(zustand)            // festes Objekt
+ *   E.setStateGetter(() => zustand) // oder Funktion, die immer den aktuellen Zustand liefert
+ * Alle Zeiten in Minuten, Uhrzeiten als "HH:MM".
+ */
+(function(root){
+'use strict';
+let _get=()=>null;
+const S=new Proxy({},{get:(_,k)=>{const x=_get();return x?x[k]:undefined}});
+const MODES=[['teil','pro Teil'],['int','alle N Teile'],['zeit','alle X min Laufzeit'],['fix','pro Schicht']];
+const MASCH=['CTX beta 800 - 1','CTX beta 800 - 2','HQR - 1','HQR - 2','HQR - 3','Multiplex 6200','NEXUS 200 M','NEXUS 350 M','NEXUS 900 M','INTEGREX - 1','INTEGREX - 2','CLX450 TC - 1','CLX450 TC - 2'];
+const SHIFTS={frueh:['Frühschicht','04:20','12:30'],spaet:['Spätschicht','12:20','20:30'],nacht:['Nachtschicht','20:20','04:30'],normal:['Normalschicht','06:00','18:00']};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function shiftTimes(){const x=SHIFTS[S.shift.typ]||SHIFTS.frueh;return [x[0],S.shift.von||'00:00',S.shift.bis||'00:00']}
+function durMin(a,b){const p=s=>{const [h,m]=s.split(':').map(Number);return (h||0)*60+(m||0)};let d=p(b)-p(a);if(d<0)d+=1440;return d}
+const newRow=()=>({task:'',min:'',unit:'min',mode:'teil',n:'',ml:null});
+const newBlock=()=>({name:'',teil:'',wz:'',art:'hand',wg:'',zyk:'',zu:'min',lt:'',lu:'h',mlt:'',mu:'h',ms:'',stk:'',rows:[newRow()]});
+const def=()=>({
+  shift:{datum:today(),ma:'',typ:'frueh',von:'04:20',bis:'12:30',pause:30,puffer:10},
+  v3:1,v4:1,v5:1,v6:1,teile:[],
+  v2:1,tasks:['Teile kontrollieren','Messen','Abblasen und reinigen','Maschine bestücken','Werkzeug wechseln','Sauberkeit und Ordnung','Teil einlegen und starten','Teile abräumen','Teile waschen','Späne entfernen'],
+  blocks:[newBlock()]
+});
+function migrate(s){try{if(s&&s.shift&&s.blocks){if(!s.shift.typ)Object.assign(s.shift,{typ:'frueh',von:'06:00',bis:'18:00'});if(!s.v2){s.v2=1;if(!s.tasks.includes('Sauberkeit und Ordnung'))s.tasks.push('Sauberkeit und Ordnung');const x=SHIFTS[s.shift.typ];if(x&&s.shift.typ!=='normal'){s.shift.von=x[1];s.shift.bis=x[2]}}if(!s.v3){s.v3=1;s.teile=s.teile||[];if(!s.shift.datum)s.shift.datum=today();if(s.shift.ma==null)s.shift.ma='';s.blocks.forEach(b=>{if(b.teil&&!s.teile.includes(b.teil))s.teile.push(b.teil)})}if(!s.v4){s.v4=1;['Teil einlegen und starten','Teile abräumen','Teile waschen'].forEach(x=>{if(!s.tasks.includes(x))s.tasks.push(x)})}if(!s.v5){s.v5=1;s.blocks.forEach(b=>b.rows.forEach(r=>{if(r.ml===false)r.ml=null}))}if(!s.v6){s.v6=1;if(!s.tasks.includes('Späne entfernen'))s.tasks.push('Späne entfernen')}return s}}catch(e){}return null}
+const clean=v=>String(v??'').replace(/['’\s]/g,'');
+const num=v=>{const x=parseFloat(clean(v).replace(',','.'));return isFinite(x)?x:0};
+const numI=v=>{const c=clean(v);return /^\d{1,3}(\.\d{3})+$/.test(c)?num(c.replace(/\./g,'')):num(c)};
+const okNum=v=>/^[\d.,]*$/.test(clean(v));
+const fmt=m=>Math.round(m*10)/10;
+const fm=v=>String(Math.round(v*100)/100).replace('.',',');
+const shiftDur=()=>{const s=shiftTimes();return durMin(s[1],s[2])};
+const zykMin=b=>Math.max(0,num(b.zyk))/(b.zu==='s'?60:1);
+const ltMin=b=>clean(b.lt)!==''?Math.max(0,num(b.lt))*(b.lu==='min'?1:60):shiftDur();
+const mltMin=b=>Math.max(0,num(b.mlt))*(b.mu==='min'?1:60);
+const autoStk=b=>zykMin(b)>0?Math.floor(ltMin(b)/zykMin(b)+1e-9):0;
+const autoMs=b=>zykMin(b)>0?Math.floor(mltMin(b)/zykMin(b)+1e-9):0;
+const effStk=b=>numI(b.stk)>0?numI(b.stk):autoStk(b);
+const effMs=b=>b.art!=='robot'?0:(numI(b.ms)>0?numI(b.ms):autoMs(b));
+const effML=(r,b)=>r.ml==null?b.art==='robot':!!r.ml;
+const inclMs=(r,b)=>effML(r,b)&&(r.mode==='teil'||r.mode==='int')&&effMs(b)>0;
+const defaultWk=r=>{const nm=(r.task||'').toLowerCase();
+  if(r.mode==='teil')return /einleg|bestück|aufspann|entnehm|start/.test(nm)?'haupt':'neben';
+  if(r.mode==='int'||r.mode==='zeit')return /werkzeug|späne|spaene|bestück|rohmaterial|behälter|behaelter/.test(nm)?'hart':'weich';
+  return 'neben'};
+const effWk=r=>{const ok=r.mode==='teil'?['haupt','neben']:(r.mode==='int'||r.mode==='zeit')?['hart','weich']:['neben'];return ok.includes(r.wk)?r.wk:defaultWk(r)};
+function rowMin(r,b){
+  const t=Math.max(0,num(r.min))/(r.unit==='s'?60:1),n=Math.max(0,numI(r.n));
+  const base=Math.max(0,effStk(b))+(inclMs(r,b)?effMs(b):0);
+  if(r.mode==='teil')return t*base;
+  if(r.mode==='int')return n>=1?t*base/n:0;
+  if(r.mode==='zeit')return n>0?t*ltMin(b)/n:0;
+  return t*n;
+}
+function calcText(r,b){
+  const u=r.unit==='s'?'s':'min',t=fm(Math.max(0,num(r.min))),stk=effStk(b),ms=inclMs(r,b)?effMs(b):0,n=numI(r.n);
+  const res=fm(rowMin(r,b))+' min';
+  if(!num(r.min))return {t:'Zeit eintragen'};
+  if(r.mode==='zeit'){
+    if(n<=0)return {w:1,t:'Intervall in Minuten Laufzeit eintragen'};
+    return {t:`${fm(ltMin(b))} min Laufzeit ÷ ${fm(n)} min × ${t} ${u} = ${res}`};
+  }
+  if(r.mode==='fix'){
+    if(n<=0)return {w:1,t:'Anzahl pro Schicht eintragen'};
+    return {t:`${fm(n)} × ${t} ${u} = ${res}`};
+  }
+  if(stk+ms<=0)return {w:1,t:'Stückzahl oben im Block eintragen (oder Zykluszeit für die Automatik)'};
+  const base=ms?`(${fm(stk)} + ${fm(ms)})`:fm(stk);
+  if(r.mode==='int'){
+    if(n<1)return {w:1,t:'Intervall eintragen (jedes … Teil, mindestens 1)'};
+    return {t:`${base} Stk ÷ ${fm(n)} × ${t} ${u} = ${res}`};
+  }
+  return {t:`${base} Stk × ${t} ${u} = ${res}`};
+}
+function availMin(){
+  const dur=shiftDur();
+  return Math.max(0,(dur-Math.max(0,num(S.shift.pause)))*(1-Math.min(100,Math.max(0,num(S.shift.puffer)))/100));
+}
+function perPartAndFix(b){
+  let a=0,fix=0,fixMs=0;
+  b.rows.forEach(r=>{
+    const t=Math.max(0,num(r.min))/(r.unit==='s'?60:1),n=Math.max(0,numI(r.n));
+    if(r.mode==='fix'){fix+=t*n;return}
+    if(r.mode==='zeit'){fix+=n>0?t*ltMin(b)/n:0;return}
+    const pp=r.mode==='teil'?t:(n>=1?t/n:0);
+    a+=pp;
+    if(inclMs(r,b)){fix+=pp*effMs(b);fixMs+=pp*effMs(b)}
+  });
+  return {a,fix,fixMs};
+}
+const blockTime=b=>b.rows.reduce((s,r)=>s+rowMin(r,b),0);
+function blockMax(bi,avail){
+  const b=S.blocks[bi];
+  const others=S.blocks.reduce((s,x,i)=>i===bi?s:s+blockTime(x),0);
+  const {a,fix,fixMs}=perPartAndFix(b);
+  const free=avail-others-fix;
+  const maMax=a>0?Math.floor(Math.max(0,free)/a+1e-9):Infinity;
+  const mMax=zykMin(b)>0?autoStk(b):Infinity;
+  const max=Math.min(maMax,mMax);
+  return {a,fix,fixMs,others,free,maMax,mMax,max,by:mMax<=maMax?'Maschine':'Mitarbeiter'};
+}
+function blockHints(b,dur){
+  const h=[],zk=zykMin(b),as=autoStk(b),given=numI(b.stk);
+  if(zk>0){
+    if(given>0){if(as>0&&as!==given)h.push({t:`Eingetragene Stückzahl gilt (Laufzeit ÷ Zykluszeit ergäbe ${as} Stk)`})}
+    else h.push({t:`Stückzahl automatisch: ${fm(ltMin(b))} min ÷ ${fm(zk)} min = ${as} Stk`});
+  }else if(clean(b.lt)!==''&&given<=0)h.push({w:1,t:'Für die automatische Stückzahl die Zykluszeit eintragen'});
+  if(clean(b.lt)!==''&&ltMin(b)>dur)h.push({w:1,t:`Laufzeit (${fm(ltMin(b))} min) ist länger als die Schicht (${fm(dur)} min)`});
+  if(b.art==='robot'&&numI(b.ms)<=0&&mltMin(b)>0){
+    if(zk>0)h.push({t:`Mannlos: ${fm(mltMin(b))} min ÷ ${fm(zk)} min = ${autoMs(b)} Stk`});
+    else h.push({w:1,t:'Für die mannlosen Teile Zykluszeit eintragen oder die Teile direkt angeben'});
+  }
+  return h;
+}
+const HEAD=['Datum','Mitarbeiter','Schicht','Von','Bis','Maschine','Teilenummer','Werkzeug','Stückzahl','Aufgabe','Zeit','Einheit','Bezug','Intervall/Anzahl','Ergebnis (min)','Betriebsart','Zykluszeit (min)','Laufzeit (min)','Stückzahl mannlos','inkl. mannlos'];
+function buildTable(withHead){
+  const sh=shiftTimes();
+  const fx=v=>String(Math.round(v*1000)/1000).replace('.',',');
+  const dt=(S.shift.datum||'').split('-').reverse().join('.');
+  const rows=withHead?[HEAD]:[];
+  S.blocks.forEach(b=>b.rows.forEach(r=>{
+    if(!r.task)return;
+    const mode=MODES.find(x=>x[0]===r.mode)||[0,''];
+    rows.push([dt,S.shift.ma||'',sh[0],sh[1],sh[2],b.name,(b.teil||'').trim(),b.wz||'',fx(effStk(b)),r.task,fx(num(r.min)),r.unit==='s'?'s':'min',mode[1],r.mode==='teil'?'':fx(numI(r.n)),fx(rowMin(r,b)),
+      b.art==='robot'?'Roboter':'Von Hand',fx(zykMin(b)),fx(ltMin(b)),fx(effMs(b)),inclMs(r,b)?'ja':'nein']);
+  }));
+  return rows.map(r=>r.map(c=>String(c??'').replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
+}
+function warnings(){
+  const w=[];
+  if(!(S.shift.ma||'').trim())w.push('Mitarbeiter fehlt');
+  S.blocks.forEach((b,i)=>{
+    const p='Block '+(i+1)+': ',used=b.rows.filter(r=>r.task);
+    if(!b.name)w.push(p+'Maschine fehlt');
+    if(!(b.teil||'').trim())w.push(p+'Teilenummer fehlt');
+    if(b.rows.some(r=>!r.task))w.push(p+'Zeile ohne Aufgabe wird nicht kopiert');
+    if(used.some(r=>!num(r.min)))w.push(p+'Zeit fehlt');
+    if(used.some(r=>r.mode!=='fix')&&!effStk(b))w.push(p+'Stückzahl fehlt');
+    if(used.some(r=>r.mode==='int'&&numI(r.n)<1))w.push(p+'Intervall fehlt');
+    if(used.some(r=>r.mode==='fix'&&numI(r.n)<=0))w.push(p+'Anzahl pro Schicht fehlt');
+  });
+  return w;
+}
+function hm(off){const p=(S.shift.von||'00:00').split(':').map(Number);const x=Math.round(((p[0]||0)*60+(p[1]||0)+off)%1440)%1440;return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')}
+function planRun(){
+  const dur=shiftDur(),f=1/(1-Math.min(.9,Math.max(0,num(S.shift.puffer))/100)),pause=Math.max(0,num(S.shift.pause));
+  const M=[],warn=[],E=[];
+  const seg=(a,t0,t1,k,l)=>{if(t1>t0+1e-9)a.push({t0,t1,k,l})};
+  S.blocks.forEach((b,bi)=>{
+    const lab=b.name||('Block '+(bi+1)),Z=zykMin(b),cap=effStk(b);
+    if(!(Z>0)||!(cap>0)){warn.push(lab+': Zykluszeit eintragen, sonst wird die Maschine nicht eingeplant');return}
+    const m={i:M.length,bi,lab,Z,cap,robot:b.art==='robot',w:clean(b.wg)===''?0.5:Math.max(0,num(b.wg)),runCap:ltMin(b),parts:0,run:0,ph:'',since:0,tEnd:0,H:0,pp:0,pool:0,svc:[],soft:[],hard:[],rel:0,wait:0,late:0,segs:[]};
+    b.rows.forEach(r=>{
+      if(!r.task)return;
+      const t=Math.max(0,num(r.min))/(r.unit==='s'?60:1),n=Math.max(0,numI(r.n)),wk=effWk(r),ms=inclMs(r,b)?effMs(b):0;
+      if(r.mode==='teil'){if(wk==='haupt'&&!m.robot)m.H+=t;else m.pp+=t;m.pool+=t*ms}
+      else if(r.mode==='fix')m.pool+=t*n;
+      else if(n>0){m.svc.push({t,iv:n,time:r.mode==='zeit',hard:wk==='hart',fg:Math.max(0,num(r.fg))/(r.unit==='s'?60:1),next:n,label:r.task});if(ms&&r.mode==='int')m.pool+=t*ms/n}
+    });
+    M.push(m);
+  });
+  const canGo=(m,t)=>m.parts<m.cap&&m.run+m.Z<=m.runCap+1e-9&&t+m.Z<=dur+1e-9;
+  const go=(m,t)=>{
+    if(!canGo(m,t)){m.ph='done';m.since=t;return}
+    m.ph='run';m.tEnd=t+m.Z;seg(m.segs,t,t+m.Z,'run','Läuft');
+  };
+  const resume=(m,t)=>{
+    const hand=!m.robot&&m.H>0;
+    if(!canGo(m,t+(hand?m.H*f:0))){m.ph='done';m.since=t;return}
+    if(hand){m.ph='need';m.since=t}else go(m,t);
+  };
+  const complete=m=>{
+    const tc=m.tEnd;m.parts++;m.run+=m.Z;m.pool+=m.pp;
+    if(m.rel>0){m.hard.push({t:m.rel,label:'Freigabemessung'});m.rel=0}
+    m.svc.forEach(s=>{
+      while(!s.pend&&(s.time?m.run:m.parts)>=s.next-1e-9){
+        if(s.hard){m.hard.push({t:s.t,label:s.label,s});s.pend=true}
+        else{m.soft.push({t:s.t,label:s.label,due:tc});s.next+=s.iv}
+      }
+    });
+    if(m.hard.length){m.ph='block';m.since=tc;return}
+    resume(m,tc);
+  };
+  const advance=up=>{for(;;){let m=null;M.forEach(x=>{if(x.ph==='run'&&x.tEnd<=up+1e-9&&(!m||x.tEnd<m.tEnd))m=x});if(!m)return;complete(m)}};
+  const dueIn=m=>{let best=Infinity;m.svc.forEach(s=>{if(!s.hard||s.pend)return;const rem=s.next-(s.time?m.run:m.parts);const k=Math.max(1,Math.ceil((rem-1e-9)/(s.time?m.Z:1)));best=Math.min(best,m.tEnd+(k-1)*m.Z)});return best};
+  const trav=(a,b)=>a<0||a===b?0:(M[a].w+M[b].w)/2*f;
+  const waitSeg=(m,t)=>{if(t>m.since+1e-9){seg(m.segs,m.since,t,'wait','Wartet auf Mitarbeiter');m.wait+=t-m.since}};
+  M.forEach(m=>resume(m,0));
+  let te=0,loc=-1,paused=pause<=0,g=0;
+  while(te<dur-1e-9&&g++<40000){
+    advance(te);
+    if(!paused&&te>=dur/2-1e-9){const d=Math.min(pause,dur-te);seg(E,te,te+d,'pause','Pause');te+=d;paused=true;continue}
+    let a=null;
+    const bl=M.filter(m=>m.ph==='block').sort((x,y)=>x.since-y.since)[0];
+    if(bl)a={k:'hard',m:bl};
+    else{
+      const nd=M.filter(m=>m.ph==='need').sort((x,y)=>x.bi-y.bi||x.since-y.since)[0];
+      if(nd)a={k:'hand',m:nd};
+      else{
+        let sj=null;M.forEach(m=>m.soft.forEach(j=>{if(!sj||j.due<sj.j.due)sj={m,j}}));
+        if(sj)a={k:'soft',m:sj.m,j:sj.j};
+        else{const pl=M.filter(m=>m.pool>1e-6).sort((x,y)=>y.pool-x.pool)[0];if(pl)a={k:'fill',m:pl}}
+      }
+    }
+    if(!a){
+      let nx=dur;M.forEach(m=>{if(m.ph==='run'&&m.tEnd<nx)nx=m.tEnd});
+      if(nx<=te+1e-9)break;
+      seg(E,te,nx,'idle','Warten');te=nx;continue;
+    }
+    const m=a.m,tr=trav(loc,m.i),ts=te+tr;
+    if(ts>=dur-1e-9){seg(E,te,dur,'travel','Weg zu '+m.lab);te=dur;break}
+    let d=0;
+    if(a.k==='fill'){
+      let need=Infinity,nm=null;
+      M.forEach(x=>{if(x.ph==='run'){const t=Math.min(x.robot||x.H<=0?Infinity:x.tEnd,dueIn(x));if(t<need){need=t;nm=x}}});
+      d=Math.min(m.pool,12)*f;
+      if(nm)d=Math.min(d,need-ts-trav(m.i,nm.i));
+      if(d<Math.min(0.5,Math.min(m.pool,12)*f)){
+        const nx=Math.min(dur,Math.max(te+0.25,nm?need:dur));
+        seg(E,te,nx,'idle','Warten'+(nm?' bei '+nm.lab:''));te=nx;if(nm)loc=nm.i;continue;
+      }
+      d=Math.min(d,dur-ts);
+    }
+    seg(E,te,ts,'travel','Weg zu '+m.lab);
+    if(a.k==='hand'){
+      waitSeg(m,ts);const e=Math.min(dur,ts+m.H*f);
+      seg(E,ts,e,'hand',m.lab+': Einlegen/Start');seg(m.segs,ts,e,'hand','Mitarbeiter lädt');
+      te=e;loc=m.i;go(m,te);
+    }else if(a.k==='hard'){
+      waitSeg(m,ts);const j=m.hard.shift(),e=Math.min(dur,ts+j.t*f);
+      seg(E,ts,e,'service',m.lab+': '+j.label);seg(m.segs,ts,e,'service',j.label);
+      te=e;loc=m.i;
+      if(j.s){j.s.pend=false;j.s.next=(j.s.time?m.run:m.parts)+j.s.iv;if(j.s.fg>0)m.rel=j.s.fg}
+      if(m.hard.length)m.since=te;else resume(m,te);
+    }else if(a.k==='soft'){
+      const j=a.j,e=Math.min(dur,ts+j.t*f);m.late+=Math.max(0,ts-j.due);
+      m.soft.splice(m.soft.indexOf(j),1);
+      seg(E,ts,e,'soft',m.lab+': '+j.label);te=e;loc=m.i;
+    }else{
+      seg(E,ts,ts+d,'fill',m.lab+': Nebentätigkeiten');m.pool-=d/f;te=ts+d;loc=m.i;
+    }
+  }
+  advance(dur);
+  M.forEach(m=>{if(m.ph==='need'||m.ph==='block')waitSeg(m,dur);m.rest=m.pool+m.soft.reduce((s,j)=>s+j.t,0)+m.hard.reduce((s,j)=>s+j.t,0)});
+  if(g>=40000)warn.push('Berechnung wurde abgebrochen (zu viele Schritte).');
+  return {dur,f,M,E,warn,g};
+}
+function mergeSegs(a){const o=[];a.forEach(s=>{const l=o[o.length-1];if(l&&l.k===s.k&&l.l===s.l&&Math.abs(l.t1-s.t0)<1e-6)l.t1=s.t1;else o.push({...s})});return o}
+
+function summary(){
+  const dur=shiftDur(),avail=availMin();
+  const blocks=S.blocks.map((b,bi)=>{
+    const m=blockMax(bi,avail);
+    return {name:b.name||'',teil:b.teil||'',art:b.art==='robot'?'robot':'hand',stk:effStk(b),stkMannlos:effMs(b),minuten:blockTime(b),
+      max:isFinite(m.max)?m.max:null,begrenztDurch:isFinite(m.max)?m.by:null,
+      zeilen:b.rows.map(r=>({task:r.task||'',minuten:rowMin(r,b),text:calcText(r,b).t}))};
+  });
+  const total=blocks.reduce((s,x)=>s+x.minuten,0);
+  return {dauer:dur,nutzbar:avail,bedarf:total,auslastungProzent:avail>0?total/avail*100:0,reserve:avail-total,blocks};
+}
+const API={setState:o=>{_get=()=>o},setStateGetter:f=>{_get=f},summary,MODES,MASCH,SHIFTS,today,shiftTimes,durMin,newRow,newBlock,def,migrate,clean,num,numI,okNum,fmt,fm,shiftDur,zykMin,ltMin,mltMin,autoStk,autoMs,effStk,effMs,effML,inclMs,defaultWk,effWk,rowMin,calcText,availMin,perPartAndFix,blockTime,blockMax,blockHints,HEAD,buildTable,warnings,hm,planRun,mergeSegs};
+if(typeof module!=='undefined'&&module.exports)module.exports=API;
+root.AuslastungEngine=API;
+})(typeof window!=='undefined'?window:globalThis);
