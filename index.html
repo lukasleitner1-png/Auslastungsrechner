@@ -1,1322 +1,332 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* Kopfleiste mit Menü */
-.appbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin-bottom:14px}
-#menuBtn{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 12px;background:#101a2b;border-color:#2b3c55;border-radius:10px;color:#fff;text-align:left}
-#menuBtn svg{height:34px;width:auto;flex:none}
-.brand{flex:1;font-weight:700;line-height:1.2}
-.brand small{display:block;font-weight:400;font-size:.8rem;opacity:.75}
-.burger{font-size:1.5rem}
-nav.tabs{position:absolute;left:0;right:0;top:calc(100% + 4px);display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.3)}
-nav.tabs[hidden]{display:none}
-nav.tabs button{min-height:48px;font-weight:600;text-align:left}
-nav.tabs button[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
-body .gauge{top:calc(env(safe-area-inset-top,0px) + var(--hh,58px))}
-body .pdet{top:calc(var(--gh,0px) + var(--hh,58px) + env(safe-area-inset-top,0px))}
-body{padding-block:8px 30px}
-</style></head><body>
-<meta name="theme-color" content="#2b5d8c">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Auslastung">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Mitarbeiter-Auslastung</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a2b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Auslastung">
+<link rel="apple-touch-icon" href="icon.png"><title>CNC Auslastung</title>
 <style>
-:root{
-  --bg:#eef1f4;--surface:#fff;--ink:#14202b;--mute:#5d6b78;--line:#d5dce3;
-  --accent:#2b5d8c;--ok:#23804f;--warn:#b57a00;--bad:#b83a2e;--track:#e2e8ee;--onaccent:#fff;
-  --num:ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace;
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){--bg:#10161c;--surface:#18212a;--ink:#e7edf2;--mute:#92a1ae;--line:#2b3946;
-  --accent:#6aa6dd;--ok:#4fc183;--warn:#e0a830;--bad:#ef7d70;--track:#25313c;--onaccent:#0c1620;color-scheme:dark}
-}
-:root[data-theme="dark"]{--bg:#10161c;--surface:#18212a;--ink:#e7edf2;--mute:#92a1ae;--line:#2b3946;
-  --accent:#6aa6dd;--ok:#4fc183;--warn:#e0a830;--bad:#ef7d70;--track:#25313c;--onaccent:#0c1620;color-scheme:dark}
-*{box-sizing:border-box}
-html{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg)}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
-body{margin:0;padding-block:20px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:980px;margin-inline:auto;line-height:1.45;background:var(--bg);color:var(--ink)}
-h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em}
-p.sub{margin:0 0 20px;color:var(--mute);font-size:.92rem}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
-label{font-size:.82rem;color:var(--mute);display:block;margin-bottom:3px}
-input,select,button{font:inherit;color:inherit}
-input,select{width:100%;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:38px}
-input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-input[type=number]{font-family:var(--num)}
-button{cursor:pointer;border:1px solid var(--line);background:var(--surface);padding:8px 12px;border-radius:6px;min-height:38px}
-button:hover{border-color:var(--accent)}
-button.primary{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
-button.ghost{border-color:transparent;color:var(--mute)}
-button.ghost:hover{color:var(--bad);border-color:transparent}
-.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-
-/* Gauge: das Herzstück */
-.gauge{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px;box-shadow:0 6px 14px -10px rgba(0,0,0,.35)}
-.gtop{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
-.pct{font-family:var(--num);font-size:2.4rem;font-weight:600;line-height:1}
-.state{font-weight:600}
-.track{position:relative;height:18px;border-radius:4px;background:var(--track);margin:12px 0 6px;overflow:hidden}
-.fill{height:100%;width:0;background:var(--ok);transition:width .25s,background .25s}
-.mark{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.5}
-.gfoot{display:flex;gap:18px;flex-wrap:wrap;font-size:.88rem;color:var(--mute)}
-.gfoot b{color:var(--ink);font-family:var(--num);font-weight:600}
-
-.block-head{display:grid;grid-template-columns:1.3fr 1fr 130px auto;gap:10px;align-items:end;margin-bottom:12px}
-.block-head.oth{grid-template-columns:1fr auto}
-#blocks .card{margin-bottom:44px;border-left:4px solid var(--accent)}
-.tv{min-height:38px;display:flex;align-items:center;gap:8px;font-family:var(--num);font-weight:600}
-.tv[hidden]{display:none}
-.tv input{min-width:0}
-.span2{grid-column:span 2}
-.fld{position:relative}
-.fld input{padding-right:46px}
-.fld.wide input{padding-right:100px}
-.fld.pre input{padding-left:52px}
-.fld .u,.fld .p{position:absolute;top:50%;transform:translateY(-50%);color:var(--mute);font-size:.85rem;pointer-events:none}
-.fld .u{right:10px}.fld .p{left:10px}
-.fld .us{position:absolute;right:1px;top:1px;bottom:1px;width:58px;min-height:0;height:auto;padding:0 4px;border:0;border-left:1px solid var(--line);border-radius:0 5px 5px 0;background:transparent;font-weight:600}
-.fld input.bad,input.bad{border-color:var(--bad)}
-.rc{grid-column:1/-1;font-family:var(--num);font-size:.82rem;color:var(--mute);margin-top:-2px}
-.rc.w{color:var(--warn)}
-.bh2{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:8px}
-.bh{font-family:var(--num);font-size:.82rem;color:var(--mute);display:grid;gap:2px;margin-bottom:14px}
-.bh:empty{display:none}
-.bh .w{color:var(--warn)}
-.mn{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:.85rem}
-.mn[hidden]{display:none}
-.mx{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;background:var(--bg);display:grid;gap:4px}
-.mx:empty{display:none}
-.mxh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-.mxh b{font-family:var(--num);font-size:1.15rem}
-.mxh em{font-style:normal;color:var(--mute);font-size:.85rem}
-.mxd{font-family:var(--num);font-size:.8rem;color:var(--mute);line-height:1.5}
-.wk{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.82rem;color:var(--mute);margin-top:-4px}
-.wk select{width:auto;min-height:32px;padding:3px 8px;font-size:.85rem}
-.wk .fld{width:130px}.wk .fld input{min-height:32px;padding-top:3px;padding-bottom:3px}
-.gwrap{overflow-x:auto;margin:10px 0 6px}
-.gl{stroke:var(--line);stroke-width:1}.gt{fill:var(--mute);font-size:10px}
-.g-run{fill:var(--ok);opacity:.55}.g-hand{fill:var(--accent)}.g-service{fill:var(--warn)}.g-wait{fill:var(--bad)}.g-soft{fill:#8e6bbf}.g-fill{fill:#6f8fa8}.g-travel{fill:var(--mute);opacity:.6}.g-pause{fill:var(--line)}
-.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;color:var(--mute);margin-bottom:8px}
-.leg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-.leg i.g-run{background:var(--ok);opacity:.55}.leg i.g-hand{background:var(--accent)}.leg i.g-service{background:var(--warn)}.leg i.g-wait{background:var(--bad)}.leg i.g-soft{background:#8e6bbf}.leg i.g-fill{background:#6f8fa8}.leg i.g-travel{background:var(--mute);opacity:.6}.leg i.g-pause{background:var(--line)}
-.ps{font-size:.92rem;margin-bottom:6px}.pm2{font-family:var(--num);font-size:.8rem;color:var(--mute);display:grid;gap:2px}.pm2 .w{color:var(--warn)}
-.pl{font-family:var(--num);font-size:.78rem;color:var(--mute);max-height:260px;overflow:auto;margin-top:6px}
-.stalenote{display:none;color:var(--warn);font-size:.85rem;margin-bottom:6px}.stale .stalenote{display:block}.stale .gwrap,.stale .pm2,.stale .ps{opacity:.45}
-.ph3{font-weight:600;margin:14px 0 6px}
-.pmgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:10px}
-.pmach{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.85rem;background:var(--bg)}
-.pmach .du,.pmr .du{color:var(--mute);font-family:var(--num);font-size:.78rem}
-.pmr{padding:1px 0 1px 8px;border-left:3px solid var(--line);margin-top:3px}
-.pmr .tm{font-family:var(--num);font-weight:600}
-.pm-run{border-left-color:var(--ok)}.pm-hand{border-left-color:var(--accent)}.pm-service{border-left-color:var(--warn)}.pm-wait{border-left-color:var(--bad)}
-details summary{cursor:pointer;font-size:.85rem;color:var(--mute)}
-.mx button{justify-self:start;min-height:32px;padding:4px 10px;font-size:.85rem}
-.mn input{width:18px;height:18px;min-height:0;padding:0}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.chip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 12px;font-size:.88rem;background:var(--bg)}
-.chip button{min-height:28px;padding:0 8px;border:0;background:transparent;color:var(--mute);border-radius:999px}
-.chip button:hover{color:var(--bad)}
-.rowh,.row{display:grid;grid-template-columns:1.4fr 150px 1.1fr 170px 90px 36px;gap:8px;align-items:center}
-.rowh{font-size:.78rem;color:var(--mute);margin-bottom:4px}
-.row{margin-bottom:14px}
-.res{font-family:var(--num);text-align:right;font-weight:600}
-.btot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);gap:8px;flex-wrap:wrap}
-.btot span.v{font-family:var(--num);font-weight:600}
-.addtask{display:flex;gap:8px;max-width:420px}
-.hint{font-size:.82rem;color:var(--mute);margin-top:8px}
-@media (max-width:720px){
-  .grid3{grid-template-columns:1fr}
-  .block-head{grid-template-columns:1fr 1fr}
-  .block-head .del{grid-column:1/-1}
-  .rowh{display:none}
-  .row{grid-template-columns:1fr 1fr;padding:10px 0;border-bottom:1px dashed var(--line)}
-  .row>:first-child{grid-column:1/-1}
-  .res{text-align:left}
-  .pm:empty{display:none}
-  .span2{grid-column:auto}
-}
-
-.tsum{font-weight:600;font-size:1.05rem;color:var(--ink)}
-.glayout{display:flex;align-items:flex-start;margin:10px 0 6px}
-.glab{flex:0 0 auto;display:block}
-.gwrap{flex:1 1 auto;min-width:0;margin:0}
-.gb{cursor:pointer}.gb:hover{stroke:var(--ink);stroke-width:1.5}
-.gbt{fill:#fff;font-size:10px;pointer-events:none}
-.pdet{position:sticky;top:calc(var(--gh,0px) + env(safe-area-inset-top,0px));z-index:4;min-height:2.6em;font-family:var(--num);font-size:.82rem;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);margin-bottom:8px}
-.pctl{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:6px}
-.pctl>div{min-width:150px}.pctl select{min-height:38px}
-.pbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
-.vd{padding:10px 12px;border-radius:8px;border:1px solid var(--line);border-left:4px solid var(--ok);margin:8px 0;font-size:.92rem;background:var(--bg)}
-.vd.w{border-left-color:var(--warn)}.vd.b{border-left-color:var(--bad)}
-.mt{width:100%;border-collapse:collapse;font-size:.84rem;margin:6px 0 4px}
-.mt th{font-weight:600;text-align:right;color:var(--mute);padding:4px 6px;border-bottom:1px solid var(--line);font-size:.78rem}
-.mt td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;font-family:var(--num)}
-.mt th:first-child,.mt td:first-child{text-align:left;font-family:inherit}
-.mt .ok{color:var(--ok)}.mt .wn{color:var(--warn)}.mt .bd{color:var(--bad)}
-.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-.mtw{overflow-x:auto}
-.cmp{font-size:.85rem;color:var(--mute);font-family:var(--num);margin:6px 0}
-.cmp b{color:var(--ink)}
-@media (prefers-reduced-motion:reduce){.fill{transition:none}}
-.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:6px 14px}
-.wr{display:grid;grid-template-columns:1fr 100px;gap:8px;align-items:center;font-size:.85rem}
-.wr .fld input{min-height:32px;padding-top:3px;padding-bottom:3px}
-/* App-Ansichten */
-body{padding-block:20px 110px}
-.view h2{font-size:1.1rem;margin:0 0 6px}
-textarea.tx{width:100%;min-height:150px;padding:10px;font-family:var(--num);font-size:16px;line-height:1.35;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;resize:vertical;margin:8px 0}
-textarea.tx:focus{outline:2px solid var(--accent);outline-offset:1px}
-.big{min-height:48px;font-size:1rem}
-.capbar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.pcard{display:block;width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;min-height:56px}
-.pcard b{display:block}
-.pcard span{color:var(--mute);font-size:.85rem}
-.empty{padding:16px;border:1px dashed var(--line);border-radius:10px;color:var(--mute);font-size:.92rem}
-.caphead{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}
-.capform label{margin-top:12px}
-.capform input,.capform select{min-height:46px}
-.line{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
-.crow{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;display:grid;gap:10px;background:var(--bg)}
-.crow label{margin-top:0}
-.crow>.ghost{justify-self:start}
-.swb{min-width:84px;min-height:46px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.swb.run{background:var(--bad);border-color:var(--bad);color:#fff}
-.chk{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:.95rem;color:var(--ink)}
-.chk input{width:22px;height:22px;min-height:0;flex:none;padding:0}
-.lrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
-.lrow:last-child{border-bottom:0}
-.lmeta{color:var(--mute);font-size:.8rem}
-.lin{color:var(--ok);font-weight:600;font-size:.85rem;white-space:nowrap}
-.del{display:flex;gap:2px;align-items:center}
-.wegGridC h4{margin:14px 0 6px;font-size:.9rem}
-.wr{grid-template-columns:1fr 100px auto}
-.block-head.oth{grid-template-columns:1.3fr 1fr auto}
-@media (max-width:720px){
-  input,select,textarea{font-size:16px}
-  .block-head.oth{grid-template-columns:1fr 1fr}
-  .wr .fld input,.wr .swb{min-height:44px}
-}
-</style>
-
-<header class="appbar" id="appbar">
-  <button type="button" id="menuBtn" aria-expanded="false" aria-controls="tabs">
-    <svg viewBox="0 0 84 78" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <polygon fill="#0064C8" points="24.9,64.6 0,64.6 24.9,0"/>
-        <polygon fill="#0064C8" points="29.6,64.6 54.5,64.6 54.5,0"/>
-        <polygon fill="#0064C8" points="59.3,64.6 84.2,64.6 84.2,0"/>
-        <path fill="#fff" d="M0.5,38.2c0,8.3 6.8,15 15.1,15 2.6,0 5.4-0.8 7.6-2l0.5-0.3v-6.8l-1.7,1.5c-1.8,1.6-4.2,2.6-6.6,2.6-5.3,0-9.7-4.5-9.7-10s4.4-10.1 9.7-10.1c2.4,0 4.8,0.9 6.5,2.4l1.7,1.5v-6.7l-0.5-0.3c-2.1-1.3-4.7-2-7.4-2C7.3,22.9 0.5,29.6 0.5,38.2z"/>
-        <path fill="#fff" d="M50.1,23.5v18.6c-2.9-3-20.4-21.3-20.4-21.3v31.9h4.5l0.9-2.3V36.7c2.5,2.6 15.7,16.4 19.4,20.3V23.5H50.1z"/>
-        <path fill="#fff" d="M59.7,38.2c0,8.3 6.8,15 15.1,15 2.6,0 5.4-0.8 7.6-2l0.5-0.3v-6.8l-1.7,1.5c-1.8,1.6-4.2,2.6-6.6,2.6-5.3,0-9.7-4.5-9.7-10s4.4-10.1 9.7-10.1c2.4,0 4.8,0.9 6.5,2.4l1.7,1.5v-6.7l-0.5-0.3c-2.1-1.3-4.7-2-7.4-2C66.5,22.9 59.7,29.6 59.7,38.2z"/>
-      </svg>
-    <span class="brand">CNC Mechanik AG<small id="menuCur"></small></span>
-    <span class="burger" aria-hidden="true">☰</span>
-  </button>
-  <nav class="tabs" id="tabs" aria-label="Bereiche" hidden>
-    <button type="button" data-tab="erfassen">Erfassen</button>
-    <button type="button" data-tab="planen">Planen</button>
-    <button type="button" data-tab="daten">Daten</button>
-  </nav>
-</header>
-<h1>Mitarbeiter-Auslastung</h1>
-<datalist id="teileList"></datalist>
-
-<div id="viewErfassen" class="view" hidden>
-  <p class="sub">Maschine, Teil und Aufgaben mit Zeiten aufnehmen. Mit ⏱ misst du die Zeit direkt.</p>
-  <div id="capList"></div>
-  <div class="hint" id="capMsg" style="margin-bottom:12px"></div>
-  <section class="card">
-  <details>
-  <summary class="tsum">Wegzeiten zwischen Maschinen</summary>
-  <div class="hint" style="margin-top:10px">Zeit in <b>Sekunden</b> für den Weg zwischen zwei Maschinen (gilt in beide Richtungen). Mit ⏱ stoppst du den Weg direkt. Der Ablaufplan nimmt den passenden Wert automatisch, sobald beide Maschinen im Plan sind. Ist ein Weg leer, gilt der Standardwert.</div>
-  <div class="pctl" style="margin-top:10px"><div><label>Standardwert, wenn leer</label><div class="fld"><input class="wegStdC" type="text" inputmode="decimal" data-w="std" aria-label="Standardwert Weg in Sekunden"><span class="u">s</span></div></div></div>
-  <div class="pbtns"><button data-wegcopy>Liste kopieren</button><span class="hint wegMsgC" style="align-self:center;margin:0"></span></div>
-  <div class="wegGridC"></div>
-  </details>
-</section>
-</div>
-
-<div id="viewPlanen" class="view" hidden>
-<p class="sub">Aufnahmen auswählen, Stückzahlen eintragen. Die Seite rechnet laufend, was in der Schicht machbar ist.</p>
-<section class="gauge" aria-live="polite">
-  <div class="gtop">
-    <div><span class="pct" id="pct">0 %</span> <span class="state" id="state"></span></div>
-    <div class="gfoot"><span>Bedarf <b id="need">0 min</b></span><span>Nutzbar <b id="avail">0 min</b></span><span id="diff"></span></div>
-  </div>
-  <div class="track"><div class="fill" id="fill"></div><div class="mark" style="left:90%" title="90 %"></div></div>
-  <div class="gfoot"><span>Markierung bei 90 %: darüber wird es knapp</span></div>
-</section>
-
-<section class="card">
-  <div class="grid3">
-    <div><label for="datum">Datum</label><input id="datum" type="date" data-s="datum"></div>
-    <div><label for="ma">Mitarbeiter</label><input id="ma" type="text" data-s="ma" placeholder="Name oder Nr." autocomplete="off"></div>
-    <div><label for="typ">Schicht</label><select id="typ" data-s="typ"><option value="frueh">Frühschicht</option><option value="spaet">Spätschicht</option><option value="nacht">Nachtschicht</option><option value="normal">Normalschicht</option></select></div>
-    <div class="span2"><label>Arbeitszeit</label><div class="tv"><input id="von" type="time" data-s="von" aria-label="Beginn"><span>bis</span><input id="bis" type="time" data-s="bis" aria-label="Ende"></div></div>
-    <div><label>Gesamtzeit</label><div class="tv" id="gesamt"></div></div>
-    <div><label for="pause">Pausen</label><div class="fld"><input id="pause" type="text" inputmode="decimal" data-s="pause"><span class="u">min</span></div></div>
-    <div><label for="puffer">Puffer für Unvorhergesehenes</label><div class="fld"><input id="puffer" type="text" inputmode="decimal" data-s="puffer"><span class="u">%</span></div></div>
-  </div>
-</section>
-
-<section class="card" id="libCard">
-  <h2>Aufnahmen</h2>
-  <div class="hint" style="margin:0 0 10px">Aufnahmen vom Handy oder aus „Erfassen“. Mit „Zur Schicht“ kommt eine Aufnahme in die heutige Planung. Die Reihenfolge der Blöcke unten gilt als Priorität.</div>
-  <input id="libSearch" type="search" placeholder="Suchen (Maschine oder Teil)" aria-label="Aufnahmen suchen">
-  <div id="libList" style="margin-top:6px"></div>
-  <div class="hint" id="libMsg" style="margin-top:8px"></div>
-</section>
-
-
-<div id="blocks"></div>
-
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
-  <button class="primary" id="addBlock">Maschine / Teil hinzufügen</button>
-  <button id="copyBtn">Zeilen für Excel kopieren</button>
-  <button id="copyHead">Mit Kopfzeile kopieren</button>
-  <button id="reset">Schicht leeren</button>
-  <span class="hint" id="exportMsg" style="align-self:center;margin:0"></span>
-</div>
-
-<section class="card">
-  <h2 style="margin:0 0 4px;font-size:1.05rem">Ablaufplan</h2>
-  <div class="hint" style="margin:0 0 10px">Spielt die Schicht dieses Mitarbeiters durch: Handzeiten, fällige Eingriffe (Werkzeug, Prüfung, Späne), Wege und flexible Aufgaben. Die Reihenfolge der Blöcke gilt als Priorität. „Maximal möglich“ zeigt, wie viele Teile je Maschine wirklich machbar sind, wenn der Mitarbeiter alle Maschinen gleichzeitig betreut. „Beste Reihenfolge suchen“ probiert viele Prioritäten durch.</div>
-  <div class="pctl">
-    <div><label for="pmode">Rechnen mit</label><select id="pmode"><option value="soll">Eingetragenen Stückzahlen</option><option value="max">Maximal möglichen Stückzahlen</option></select></div>
-    <div><label for="pzoom">Diagramm-Zoom</label><select id="pzoom"><option value="1">Klein</option><option value="2" selected>Mittel</option><option value="3">Groß</option><option value="4">Sehr groß</option><option value="5">Extrem (Beschriftung lesbar)</option></select></div>
-  </div>
-  <div class="pbtns"><button class="primary" id="planBtn">Ablaufplan berechnen</button><button id="optBtn">Beste Reihenfolge suchen</button></div>
-  <div id="planOut" style="margin-top:12px"></div>
-</section>
-
-<section class="card">
-  <details id="taskDetails">
-  <summary class="tsum">Aufgaben-Auswahlliste verwalten</summary>
-  <label for="newTask" style="margin-top:12px">Neue Aufgabe in die Auswahlliste aufnehmen</label>
-  <div class="addtask"><input id="newTask" type="text" placeholder="z. B. Spannmittel wechseln"><button id="addTask">Hinzufügen</button></div>
-  <div class="chips" id="taskList"></div>
-  <div class="hint">Berechnung je Aufgabe: <b>pro Teil</b> = Zeit × Stückzahl. <b>Alle N Teile</b> = Zeit × Stückzahl ÷ N (Prüfintervall). <b>Pro Schicht</b> = Zeit × Anzahl (z. B. Werkzeugwechsel, Material nachlegen). Die Daten bleiben nur in diesem Browser gespeichert.</div>
-  </details>
-</section>
-
-<section class="card">
-  <details>
-  <summary class="tsum">Wegzeiten zwischen Maschinen</summary>
-  <div class="hint" style="margin-top:10px">Zeit in <b>Sekunden</b> für den Weg zwischen zwei Maschinen (gilt in beide Richtungen). Mit ⏱ stoppst du den Weg direkt. Der Ablaufplan nimmt den passenden Wert automatisch, sobald beide Maschinen im Plan sind. Ist ein Weg leer, gilt der Standardwert.</div>
-  <div class="pctl" style="margin-top:10px"><div><label>Standardwert, wenn leer</label><div class="fld"><input class="wegStdC" type="text" inputmode="decimal" data-w="std" aria-label="Standardwert Weg in Sekunden"><span class="u">s</span></div></div></div>
-  <div class="pbtns"><button data-wegcopy>Liste kopieren</button><span class="hint wegMsgC" style="align-self:center;margin:0"></span></div>
-  <div class="wegGridC"></div>
-  </details>
-</section>
-</div>
-
-<div id="viewDaten" class="view" hidden>
-  <p class="sub">Daten zwischen Handy und PC austauschen: Text ausgeben, verschicken, auf dem anderen Gerät einlesen.</p>
-  <section class="card">
-    <h2>Text ausgeben</h2>
-    <div class="hint" style="margin:0 0 10px">Wähle aus, was im Text stehen soll. Kopiere ihn und schicke ihn dir per Nachricht, Notiz oder Mail.</div>
-    <div id="expList"></div>
-    <textarea class="tx" id="expText" readonly aria-label="Austauschtext"></textarea>
-    <div class="pbtns"><button class="primary big" id="expCopy">Text kopieren</button><span class="hint" id="expMsg" style="align-self:center;margin:0"></span></div>
-  </section>
-  <section class="card">
-    <h2>Text einlesen</h2>
-    <div class="hint" style="margin:0 0 10px">Füge hier den Text vom anderen Gerät ein. Neue Aufnahmen kommen dazu, bei gleicher Maschine und gleichem Teil gilt die zuletzt geänderte.</div>
-    <textarea class="tx" id="impText" placeholder="Text hier einfügen" aria-label="Text einfügen"></textarea>
-    <div class="pbtns"><button class="primary big" id="impBtn">Einlesen</button></div>
-    <div class="vd" id="impMsg" hidden></div>
-  </section>
-</div>
-
-
-
+:root{color-scheme:dark;--bg:#0b1220;--card:#152238;--line:#2b3c55;--ink:#edf3fb;--mut:#9aabc0;--blue:#1479d0;--green:#32c879;--yellow:#f0b832;--red:#ff6d65}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding-bottom:40px}
+header{position:sticky;top:0;z-index:5;background:#111d30;border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+.wrap{max-width:900px;margin:auto}main{padding:10px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.track{height:14px;border-radius:9px;background:#26344a;overflow:hidden;margin:6px 0}.track div{height:100%}
+.big{font-size:28px;font-weight:800}.pill{padding:3px 10px;border-radius:20px;font-weight:700;font-size:13px;color:#08101c}
+nav{display:flex;gap:6px;margin-top:6px}nav button{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+h2{font-size:17px;margin:0 0 8px}.mut{color:var(--mut);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}label{display:block;font-size:12px;color:var(--mut)}
+input,select,button{font:inherit;min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
+input,select{width:100%}input[type=checkbox]{width:24px;min-height:24px}button{background:#1a304b;font-weight:600}button.on,button.pri{background:var(--blue)}button.del{color:#ff938c}
+.task{display:grid;grid-template-columns:2fr 1fr 1fr 1.6fr 1fr;gap:6px;margin:8px 0;padding-bottom:8px;border-bottom:1px solid var(--line)}
+@media(max-width:560px){.task{grid-template-columns:1fr 1fr}}
+details{margin-top:8px}summary{min-height:40px;cursor:pointer;padding-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+.tl{overflow-x:auto}.lane{position:relative;height:30px;background:#101b2b;margin:2px 0 8px;border-radius:5px}.lane i{position:absolute;top:0;bottom:0;border-right:1px solid var(--bg)}
+.warn{color:var(--yellow);font-size:14px}
+label:not(.row){display:flex;flex-direction:column;justify-content:flex-end;min-width:0;gap:3px}
+input:not([type=checkbox]),select{-webkit-appearance:none;appearance:none;height:46px;min-width:0;max-width:100%;margin:0;font-size:16px;line-height:1.2;text-align:left}
+input::-webkit-date-and-time-value{text-align:left;margin:0}
+select{padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239aabc0' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));align-items:end;gap:10px;margin:8px 0}
+.task{align-items:end}.task label.row,.task button{align-self:end}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.machs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px}
+</style></head><body>
+<header><div class="wrap"><div id="gauge"></div><nav><button data-tab="plan">Plan</button><button data-tab="time">Zeitstrahl</button><button data-tab="lib">Bausteine</button></nav></div></header>
+<main class="wrap" id="main"></main>
+<input type="file" id="file" accept=".json,application/json" multiple hidden>
 <script>
-const KEY='schicht_auslastung_v1';
-const MODES=[['teil','pro Teil'],['int','alle N Teile'],['fix','pro Schicht']];
-const MASCH=['CTX beta 800 - 1','CTX beta 800 - 2','HQR - 1','HQR - 2','HQR - 3','Multiplex 6200','NEXUS 200 M','NEXUS 350 M','NEXUS 900 M','INTEGREX - 1','INTEGREX - 2','CLX450 TC - 1','CLX450 TC - 2','Andere Tätigkeit (ohne Maschine)'];
-const OTHER='Andere Tätigkeit (ohne Maschine)';
-const isOther=b=>b.name===OTHER;
-const SHIFTS={frueh:['Frühschicht','04:20','12:30'],spaet:['Spätschicht','12:20','20:30'],nacht:['Nachtschicht','20:20','04:30'],normal:['Normalschicht','06:00','18:00']};
-const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-function shiftTimes(){const x=SHIFTS[S.shift.typ]||SHIFTS.frueh;return [x[0],S.shift.von||'00:00',S.shift.bis||'00:00']}
-function durMin(a,b){const p=s=>{const [h,m]=s.split(':').map(Number);return (h||0)*60+(m||0)};let d=p(b)-p(a);if(d<0)d+=1440;return d}
-const isRobot=n=>/^(CTX|CLX|HQR|Multiplex)/i.test(n||'');
-const newRow=()=>({task:'',min:'',unit:'min',mode:'teil',n:'',ml:null});
-const newBlock=()=>({name:'',teil:'',art:'hand',wg:'',zyk:'',zu:'min',lt:'',lu:'h',mlt:'',mu:'h',ms:'',stk:'',rows:[newRow()]});
-const def=()=>({
-  shift:{datum:today(),ma:'',typ:'frueh',von:'04:20',bis:'12:30',pause:30,puffer:10},
-  v3:1,v4:1,v5:1,v6:1,v7:1,maschStd:{},weg:{},wegStd:30,wegU:0,profiles:[],view:'',teile:[],
-  v2:1,tasks:['Teile kontrollieren','Messen','Abblasen und reinigen','Maschine bestücken','Werkzeug wechseln','Sauberkeit und Ordnung','Teil einlegen und starten','Teile abräumen','Teile waschen','Späne entfernen'],
-  blocks:[newBlock()]
-});
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.shift&&s.blocks){if(!s.shift.typ)Object.assign(s.shift,{typ:'frueh',von:'06:00',bis:'18:00'});if(!s.v2){s.v2=1;if(!s.tasks.includes('Sauberkeit und Ordnung'))s.tasks.push('Sauberkeit und Ordnung');const x=SHIFTS[s.shift.typ];if(x&&s.shift.typ!=='normal'){s.shift.von=x[1];s.shift.bis=x[2]}}if(!s.v3){s.v3=1;s.teile=s.teile||[];if(!s.shift.datum)s.shift.datum=today();if(s.shift.ma==null)s.shift.ma='';s.blocks.forEach(b=>{if(b.teil&&!s.teile.includes(b.teil))s.teile.push(b.teil)})}if(!s.v4){s.v4=1;['Teil einlegen und starten','Teile abräumen','Teile waschen'].forEach(x=>{if(!s.tasks.includes(x))s.tasks.push(x)})}if(!s.v5){s.v5=1;s.blocks.forEach(b=>b.rows.forEach(r=>{if(r.ml===false)r.ml=null}))}if(!s.v6){s.v6=1;if(!s.tasks.includes('Späne entfernen'))s.tasks.push('Späne entfernen')}if(!s.v7){s.v7=1;s.maschStd=s.maschStd||{};s.blocks.forEach(b=>{b.rows=b.rows.filter(r=>r.mode!=='zeit');if(!b.rows.length)b.rows.push(newRow())})}if(!s.weg)s.weg={};if(s.wegStd==null||s.wegStd==='')s.wegStd=30;if(!Array.isArray(s.profiles))s.profiles=[];if(s.wegU==null)s.wegU=0;return s}}catch(e){}return null}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-let S=load()||def();
-
-const cloneRow=r=>({task:r.task||'',min:r.min??'',unit:r.unit||'min',mode:r.mode||'fix',n:r.n??'',ml:r.ml??null,wk:r.wk,fg:r.fg,note:r.note||''});
-const stdOf=name=>(name&&S.maschStd&&S.maschStd[name])||[];
-function addTasks(rows){rows.forEach(r=>{if(r.task&&!S.tasks.includes(r.task))S.tasks.push(r.task)})}
-function setMachineStd(name,rows){if(!name)return 0;S.maschStd=S.maschStd||{};const r=rows.filter(x=>x.task).map(cloneRow);if(r.length){S.maschStd[name]=r;addTasks(r)}else delete S.maschStd[name];return r.length}
-function applyMachineStd(b){const std=stdOf(b.name);if(!std.length)return 0;
-  if(b.rows.every(r=>!r.task))b.rows=[];
-  let add=0;std.forEach(x=>{if(!b.rows.some(r=>r.task===x.task)){b.rows.push(cloneRow(x));add++}});
-  if(!b.rows.length)b.rows.push(newRow());addTasks(std);return add}
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const clean=v=>String(v??'').replace(/['’\s]/g,'');
-const num=v=>{const x=parseFloat(clean(v).replace(',','.'));return isFinite(x)?x:0};
-const numI=v=>{const c=clean(v);return /^\d{1,3}(\.\d{3})+$/.test(c)?num(c.replace(/\./g,'')):num(c)};
-const okNum=v=>/^[\d.,]*$/.test(clean(v));
-const fmt=m=>Math.round(m*10)/10;
-
-const fm=v=>String(Math.round(v*100)/100).replace('.',',');
-const shiftDur=()=>{const s=shiftTimes();return durMin(s[1],s[2])};
-const zykMin=b=>Math.max(0,num(b.zyk))/(b.zu==='s'?60:1);
-const ltMin=b=>clean(b.lt)!==''?Math.max(0,num(b.lt))*(b.lu==='min'?1:60):shiftDur();
-const mltMin=b=>clean(b.mlt)!==''?Math.max(0,num(b.mlt))*(b.mu==='min'?1:60):(numI(b.ms)>0?numI(b.ms)*zykMin(b):0);
-const autoStk=b=>zykMin(b)>0?Math.floor(ltMin(b)/zykMin(b)+1e-9):0;
-const autoMs=b=>zykMin(b)>0?Math.floor(mltMin(b)/zykMin(b)+1e-9):0;
-const effStk=b=>numI(b.stk)>0?numI(b.stk):autoStk(b);
-const effMs=b=>b.art!=='robot'?0:(numI(b.ms)>0?numI(b.ms):autoMs(b));
-const effML=(r,b)=>r.ml==null?b.art==='robot':!!r.ml;
-const inclMs=(r,b)=>effML(r,b)&&(r.mode==='teil'||r.mode==='int')&&effMs(b)>0;
-const defaultWk=r=>{const nm=(r.task||'').toLowerCase();
-  if(r.mode==='teil')return /einleg|bestück|aufspann|entnehm|start/.test(nm)?'haupt':'neben';
-  if(r.mode==='int')return /werkzeug|späne|spaene|bestück|rohmaterial|behälter|behaelter/.test(nm)?'hart':'weich';
-  return 'neben'};
-const effWk=r=>{const ok=r.mode==='teil'?['haupt','neben']:r.mode==='int'?['hart','weich']:['neben'];return ok.includes(r.wk)?r.wk:defaultWk(r)};
-function wkHtml(r){
-  if(r.mode==='fix')return '';
-  const hs=r.mode==='teil'?[['haupt','Maschine steht dabei (Haupttätigkeit)'],['neben','flexibel, bis Schichtende (Nebentätigkeit)']]:[['hart','Maschine steht, wenn nicht rechtzeitig'],['weich','Maschine läuft weiter (nur Verspätung)']];
-  const w=effWk(r),u=r.unit==='s'?'s':'min';
-  const fg=r.mode==='int'&&w==='hart'?`<span>danach Freigabemessung</span>${fl(`<input type="text" inputmode="decimal" data-f="fg" placeholder="0" aria-label="Freigabemessung nach dem Wechsel" value="${esc(r.fg)}">`,u)}`:'';
-  return `<div class="wk"><span>Im Ablaufplan:</span><select data-f="wk" aria-label="Wirkung im Ablaufplan">${hs.map(([k,l])=>`<option value="${k}"${k===w?' selected':''}>${l}</option>`).join('')}</select>${fg}</div>`;
-}
-
-function rowMin(r,b){
-  const t=Math.max(0,num(r.min))/(r.unit==='s'?60:1),n=Math.max(0,numI(r.n));
-  const base=Math.max(0,effStk(b))+(inclMs(r,b)?effMs(b):0);
-  if(r.mode==='teil')return t*base;
-  if(r.mode==='int')return n>=1?t*base/n:0;
-  return t*n;
-}
-const fl=(inp,suf,pre,cls)=>`<div class="fld${cls?' '+cls:''}${pre?' pre':''}">${pre?`<span class="p">${pre}</span>`:''}${inp}${suf?`<span class="u">${suf}</span>`:''}</div>`;
-const unitSel=(f,val,opts)=>`<select class="us" data-f="${f}" aria-label="Einheit">${opts.map(o=>`<option value="${o}"${val===o?' selected':''}>${o}</option>`).join('')}</select>`;
-
-function render(){
-  const el=document.getElementById('blocks');
-  S.blocks.forEach(b=>{if(isOther(b))b.rows.forEach(r=>{r.mode='fix'})});
-  el.innerHTML=S.blocks.map((b,bi)=>`
-  <section class="card" data-b="${bi}">
-    <div class="block-head${isOther(b)?' oth':''}">
-      <div><label>Maschine</label><select data-f="name"><option value="">Maschine wählen</option>${MASCH.map(m=>`<option${m===b.name?' selected':''}>${esc(m)}</option>`).join('')}${b.name&&!MASCH.includes(b.name)?`<option selected>${esc(b.name)}</option>`:''}</select></div>
-      ${isOther(b)?`<div><label>Bezeichnung</label><input type="text" data-f="teil" autocomplete="off" value="${esc(b.teil)}"></div>`:`<div><label>Teilenummer</label><input type="text" data-f="teil" list="teileList" autocomplete="off" value="${esc(b.teil)}"></div>
-      <div><label>Stückzahl in der Schicht</label>${fl(`<input type="text" inputmode="numeric" data-f="stk" placeholder="0" aria-label="Stückzahl in der Schicht" value="${esc(b.stk)}">`,'Stk')}</div>`}
-      <div class="del"><button class="ghost" data-act="up" aria-label="Nach oben">↑</button><button class="ghost" data-act="down" aria-label="Nach unten">↓</button><button class="ghost" data-act="delBlock">Entfernen</button></div>
-    </div>
-    ${isOther(b)?'':`<div class="bh2">
-      <div><label>Betriebsart</label><select data-f="art"><option value="hand"${b.art!=='robot'?' selected':''}>Von Hand bedient</option><option value="robot"${b.art==='robot'?' selected':''}>Robotisiert</option></select></div>
-      <div><label>Zykluszeit pro Teil</label><div class="fld"><input type="text" inputmode="decimal" data-f="zyk" placeholder="0" aria-label="Zykluszeit pro Teil" value="${esc(b.zyk)}">${unitSel('zu',b.zu==='s'?'s':'min',['min','s'])}</div></div>
-      <div><label>Geplante Laufzeit in dieser Schicht</label><div class="fld"><input type="text" inputmode="decimal" data-f="lt" placeholder="ganze Schicht" aria-label="Geplante Laufzeit" value="${esc(b.lt)}">${unitSel('lu',b.lu==='min'?'min':'h',['h','min'])}</div></div>
-      ${b.art==='robot'?`
-      <div><label>Mannlose Laufzeit (Vorschicht)</label><div class="fld"><input type="text" inputmode="decimal" data-f="mlt" placeholder="0" aria-label="Mannlose Laufzeit der Vorschicht" value="${esc(b.mlt)}">${unitSel('mu',b.mu==='min'?'min':'h',['h','min'])}</div></div>
-      <div><label>Mannlos gefertigte Teile</label>${fl(`<input type="text" inputmode="numeric" data-f="ms" placeholder="0" aria-label="Mannlos gefertigte Teile" value="${esc(b.ms)}">`,'Stk')}</div>`:''}
-    </div>`}
-    <div class="bh" data-bh="${bi}"></div>
-    <div class="mx" data-mx="${bi}"></div>
-    <div class="rowh"><span>Aufgabe</span><span>Zeit</span><span>Bezug</span><span>Intervall / Anzahl</span><span style="text-align:right">Ergebnis</span><span></span></div>
-    ${b.rows.map((r,ri)=>{
-      const pm=r.mode==='int'
-        ?fl(`<input type="text" inputmode="numeric" data-f="n" placeholder="10" aria-label="Prüfintervall: jedes wievielte Teil" value="${esc(r.n)}">`,'. Teil','jedes')
-        :r.mode==='fix'
-        ?fl(`<input type="text" inputmode="numeric" data-f="n" placeholder="" aria-label="Anzahl pro Schicht" value="${esc(r.n)}">`,'× pro Schicht','','wide')
-        :'';
-      return `
-    <div class="row" data-r="${ri}">
-      <select data-f="task"><option value="">Aufgabe wählen</option>${S.tasks.map(t=>`<option${t===r.task?' selected':''}>${esc(t)}</option>`).join('')}${r.task&&!S.tasks.includes(r.task)?`<option selected>${esc(r.task)}</option>`:''}</select>
-      <div class="fld"><input type="text" inputmode="decimal" data-f="min" placeholder="0" aria-label="Zeit" value="${esc(r.min)}">${unitSel('unit',r.unit==='s'?'s':'min',['min','s'])}</div>
-      <select data-f="mode">${(isOther(b)?MODES.filter(x=>x[0]==='fix'):MODES).map(([k,l])=>`<option value="${k}"${k===r.mode?' selected':''}>${l}</option>`).join('')}</select>
-      <div class="pm">${pm}</div>
-      <span class="res" data-out="${bi}-${ri}"></span>
-      <button class="ghost" data-act="delRow" aria-label="Zeile entfernen">✕</button>
-      ${wkHtml(r)}
-      ${b.art==='robot'&&(r.mode==='teil'||r.mode==='int')?`<label class="mn" data-mn="${bi}-${ri}" hidden><input type="checkbox" data-f="ml"${effML(r,b)?' checked':''}> inkl. mannlos gefertigte Teile</label>`:''}
-      <div class="rc" data-rc="${bi}-${ri}"></div>
-      ${isOther(b)?`<input type="text" data-f="note" style="grid-column:1/-1" placeholder="Bemerkung (z. B. welches Teil, was genau gemacht wird)" aria-label="Bemerkung" value="${esc(r.note)}">`:''}
-    </div>`}).join('')}
-    <div class="btot"><span style="display:flex;gap:8px;flex-wrap:wrap"><button data-act="addRow">Aufgabe hinzufügen</button><button data-act="saveStd"${b.name?'':' disabled'} title="Beim Wählen dieser Maschine kommen diese Aufgaben automatisch mit">${stdOf(b.name).length?'Standard-Aufgaben aktualisieren':'Aufgaben als Standard für diese Maschine speichern'}</button>${stdOf(b.name).length?'<button class="ghost" data-act="clearStd">Standard löschen</button>':''}</span><span>Summe: <span class="v" data-bt="${bi}"></span></span></div>
-  </section>`).join('');
-  ['datum','ma','typ','von','bis','pause','puffer'].forEach(k=>document.getElementById(k).value=S.shift[k]);
-  renderTasks();updTeile();renderWeg();renderLib();
-  calc();
-}
-
-function calcText(r,b){
-  const u=r.unit==='s'?'s':'min',t=fm(Math.max(0,num(r.min))),stk=effStk(b),ms=inclMs(r,b)?effMs(b):0,n=numI(r.n);
-  const res=fm(rowMin(r,b))+' min';
-  if(!num(r.min))return {t:'Zeit eintragen'};
-  if(r.mode==='fix'){
-    if(n<=0)return {w:1,t:'Anzahl pro Schicht eintragen'};
-    return {t:`${fm(n)} × ${t} ${u} = ${res}`};
+/* ===== Simulation (Zeiten intern in Minuten) ===== */
+function parseT(v){v=String(v??"").trim().replace(",",".");if(v.includes(":")){const[m,s]=v.split(":");return Math.max(0,(+m||0)+(+s||0)/60)}return Math.max(0,+v||0)}
+const clockMin=s=>{const[h,m]=String(s||"0:0").split(":");return(+h||0)*60+(+m||0)};
+function shiftInfo(p){let D=clockMin(p.to)-clockMin(p.from);if(D<0)D+=1440;const P=Math.min(D,parseT(p.pause));
+ let ps=clockMin(p.pauseAt)-clockMin(p.from);if(ps<0)ps+=1440;if(!p.pauseAt||ps+P>D)ps=(D-P)/2;
+ const buf=Math.min(90,parseT(p.buffer))/100;return{D,P,ps,pe:ps+P,net:D-P,buf,avail:(D-P)*(1-buf)}}
+const taskT=t=>parseT(t.time)/(t.unit==="s"?60:1);
+function simulate(p){
+ const S=shiftInfo(p),{D,P,ps,pe}=S,f=1/(1-S.buf),E=1e-7,log=[],warn=[];
+ const work=(t,d)=>{if(P>0&&t>=ps-E&&t<pe)return pe+d;if(P>0&&t<ps&&t+d>ps+E)return t+d+P;return t+d};
+ const M=p.entries.map((e,i)=>{const robot=e.mode==="robot",cycle=parseT(e.cycle),takt=cycle+(robot?parseT(e.robot):0),
+  cap=robot?Infinity:1,h=robot?0:parseT(e.handling)*f,target=Infinity;
+  const m={i,e,robot,takt,cap,h,target,name:e.name||("Maschine "+(i+1)),ok:takt>0,parts:0,wait:0,
+   tasks:e.tasks.filter(t=>taskT(t)>0),busyUntil:null,stock:0,starve:0,readyAt:0,unchecked:0,seen:{},blocked:false};
+  if(!m.ok)warn.push(m.name+": Laufzeit fehlt – wird nicht simuliert.");
+  return m});
+ const walk=(a,b)=>{if(a==null||b==null||a===b)return 0;const x=p.entries[a].uid,y=p.entries[b].uid;const v=p.walk[[x,y].sort().join("|")];return parseT(v===undefined||v===""?p.defaultWalk:v)*f};
+ const side=[],tol=parseT(p.tolerance);
+ const times=t=>Math.max(1,Math.floor(parseT(t.times))||1);
+ function flat(mi,t,def){if(t.mode!=="shift"&&t.mode!=="end")return;const n=times(t);for(let k=0;k<n;k++)side.push({m:mi,d:taskT(t)*f,since:t.mode==="end"?0:k*D/n,end:t.mode==="end",label:t.name||def})}
+ M.forEach(m=>{const b=m.e.backlog||{};const n=b.on?Math.floor(parseT(b.count)):0,per=parseT(b.time)*f;
+  if(n>0&&per>0){if(b.blocks){m.blocked=true;side.push({m:m.i,d:n*per,since:-1e9,label:`${n} Vorschicht-Teile abräumen`,unblock:true})}
+   else for(let r=n;r>0;r-=5)side.push({m:m.i,d:Math.min(5,r)*per,since:0,label:`${Math.min(5,r)} Vorschicht-Teile abräumen`})}
+  m.tasks.forEach(t=>flat(m.i,t,"Aufgabe"))});
+ p.extra.filter(t=>taskT(t)>0).forEach(t=>{if(t.mode==="shift"||t.mode==="end")flat(null,t,"Tätigkeit");else side.push({m:null,d:taskT(t)*Math.max(1,parseT(t.n))*f,since:0,label:t.name||"Tätigkeit"})});
+ // Aufgaben zum Schichtende: so spät wie möglich, aber vor Ende fertig
+ const ends=side.filter(j=>j.end).sort((a,b)=>(a.m??M.length)-(b.m??M.length));let endStart=D;
+ if(ends.length){let prev=null,sum=0;ends.forEach(j=>{sum+=j.d+(j.m==null?0:prev==null?parseT(p.defaultWalk)*f:walk(prev,j.m));if(j.m!=null)prev=j.m});
+  endStart=D-sum-1e-6;if(P>0&&endStart<pe&&D>ps)endStart-=P;endStart=Math.max(0,endStart);ends.forEach(j=>j.since=endStart)}
+ // Startzustand
+ M.forEach(m=>{if(!m.ok)return;const rest=parseT(m.e.rest);
+  if(m.e.running&&!m.blocked){if(m.robot){}else{m.busyUntil=rest||m.takt/2;m.readyAt=m.busyUntil}}
+  else m.readyAt=0;
+  // Roboterzelle wurde von der Vorschicht vorbereitet: läuft ab Schichtbeginn
+  if(m.robot){m.stock=Infinity;m.next=rest||m.takt}});
+ // Roboterzelle bis Zeitpunkt t fortschreiben
+ // Zeit, die eine manuelle Maschine beim Teilewechsel zusätzlich steht
+ const stopT=(m,done)=>m.tasks.reduce((s,k)=>{const n=Math.floor(parseT(k.n));return k.stops&&(k.mode==="part"||(k.mode==="every"&&n>0&&done>0&&done%n===0))?s+taskT(k)*f:s},0);
+ function advance(m,t){while(m.robot&&!m.halt&&m.stock>0&&m.next<=Math.min(t,D)+E&&m.parts<m.target){m.parts++;m.unchecked++;m.stock--;
+   m.tasks.forEach(k=>{if(k.mode==="part")side.push({m:m.i,d:taskT(k)*f,since:m.next,label:k.name||"Aufgabe"})});
+   m.tasks.forEach(k=>{const n=Math.floor(parseT(k.n));if(k.mode==="every"&&n>0&&m.parts%n===0){if(k.stops){m.halt=m.halt||{at:m.next,d:0,l:[]};m.halt.d+=taskT(k)*f;m.halt.l.push(k.name||"Eingriff")}else side.push({m:m.i,d:taskT(k)*f,since:m.next,label:k.name||"Prüfung"})}});
+   if(m.stock===0)m.starve=m.next;m.next+=m.takt}}
+ const threshold=m=>Math.min(m.cap-1,Math.max(Math.ceil(m.cap*.25),Math.ceil(m.h/m.takt)));
+ // Wann braucht die Maschine den Mitarbeiter (ready) und ab wann steht sie (due)
+ function need(m){if(!m.ok||m.blocked||m.parts>=m.target)return null;
+  if(m.halt)return{ready:m.halt.at,due:m.halt.at};
+  if(!m.robot)return{ready:m.readyAt,due:m.readyAt};
+  if(m.stock===0)return{ready:m.starve,due:m.starve};
+  if(m.parts+m.stock>=m.target)return null;
+  const th=threshold(m);return{ready:m.next+(m.stock-th-1)*m.takt,due:m.next+(m.stock-1)*m.takt}}
+ let t=0,pos=M.length?0:null,guard=0,busy=0,walked=0;
+ while(t<D-E&&guard++<20000){
+  M.forEach(m=>m.ok&&advance(m,t));
+  const c=[];
+  M.forEach(m=>{const n=need(m);if(!n)return;c.push({kind:"service",m:m.i,ready:n.ready,d:m.halt?m.halt.d:m.h+(m.robot?0:stopT(m,m.parts))})});
+  side.forEach(j=>c.push({kind:"side",m:j.m,ready:Math.max(0,j.since),d:j.d,job:j}));
+  c.forEach(x=>{x.w=x.m==null?0:walk(pos,x.m);x.start=Math.max(t+x.w,x.ready);if(P>0&&x.start>=ps-E&&x.start<pe)x.start=pe;x.end=work(x.start,x.d);x.pr=x.m==null?M.length:x.m;x.urgent=x.kind==="service"||!!(x.job&&x.job.unblock);
+   x.must=x.kind==="side"&&(x.job.end?x.job.since<=t+E:t-x.job.since>60)});
+  const endOpen=side.some(j=>j.end);
+  const feasible=c.filter(x=>{if(x.start>=D-E||x.end>D+E)return false;
+   if(endOpen&&!(x.job&&x.job.end)&&work(x.end,0)>endStart+E)return false;if(!p.strict||x.must)return true;
+   return M.slice(0,x.pr).every(h=>{if(h.blocked)return false;const n=need(h);if(!n)return true;return work(x.end,x.m==null?0:walk(x.m,h.i))<=n.due+tol+E||(x.start>=n.due-E&&h.i>x.pr)})});
+  const now=x=>x.start<=t+x.w+E;
+  const rank=x=>[x.must?0:now(x)?(x.urgent?1:2):3, now(x)?x.pr:x.start, x.pr];
+  feasible.sort((a,b)=>{const A=rank(a),B=rank(b);return A[0]-B[0]||A[1]-B[1]||A[2]-B[2]});
+  let x=feasible[0];
+  // Eine Nebenarbeit darf eine gleich anstehende, höher gereihte Bedienung nicht verdrängen
+  if(!x){const nxt=M.map(need).filter(n=>n&&n.ready>t+E).map(n=>n.ready);if(P>0&&t<pe)nxt.push(pe);if(endOpen&&endStart>t+E)nxt.push(endStart);
+   M.forEach(m=>{if(m.robot&&m.stock>0&&m.next>t+E)nxt.push(m.next)});if(!nxt.length)break;t=Math.min(...nxt);continue}
+  const goAt=Math.max(t,x.start-x.w);
+  // Fertige Roboterteile können vorher Neues auslösen (Eingriff, Prüfung): dann neu entscheiden
+  const ev=Math.min(...M.filter(m=>m.ok&&m.robot&&!m.halt&&m.stock>0&&m.parts<m.target&&m.next>t+E).map(m=>m.next));
+  if(ev<goAt-E){t=ev;continue}
+  if(x.w>0){log.push({type:"walk",m:x.m,from:goAt,to:x.start,label:"Weg zu "+M[x.m].name});walked+=x.w}
+  if(x.m!=null)pos=x.m;
+  const m=x.m==null?null:M[x.m];let end=x.end;
+  if(x.kind==="side"){log.push({type:"task",m:x.m,from:x.start,to:end,label:x.job.label+(m?" · "+m.name:"")});side.splice(side.indexOf(x.job),1);
+   if(x.job.unblock){m.blocked=false;m.readyAt=end}}
+  else if(m.halt){log.push({type:"task",m:x.m,from:x.start,to:end,label:m.halt.l.join(" + ")+" · "+m.name});m.wait+=Math.max(0,end-m.halt.at);m.halt=null;m.next=end+m.takt}
+  else{
+   advance(m,x.start);
+   const due=m.robot?(m.stock===0?m.starve:null):m.readyAt;
+   log.push({type:"load",m:x.m,from:x.start,to:end,label:m.name+(m.robot?" Speicher befüllen":" entnehmen / bestücken")});
+   const post=[];
+   if(m.robot){const empty=m.stock===0;advance(m,end);const stalled=m.stock===0;if(empty||stalled)m.wait+=Math.max(0,end-(stalled?m.starve:due));
+    if(m.stock===0){m.next=end+m.takt}m.stock=Math.min(m.cap,m.target-m.parts);
+    m.tasks.forEach(k=>{if(k.mode==="part"&&m.unchecked)post.push({d:taskT(k)*m.unchecked*f,label:`${k.name||"Aufgabe"} (${m.unchecked} Stk.)`})});m.unchecked=0}
+   else{m.wait+=Math.max(0,x.start-due)+(P>0&&x.start<ps&&x.end>ps+E?P:0);
+    // fertiges Teil entnommen, neues Teil läuft ab Ende der Handhabung
+    m.tasks.forEach(k=>{const n=Math.floor(parseT(k.n)),done=m.parts;
+     if(k.mode==="part"&&!k.stops)post.push({d:taskT(k)*f,label:k.name||"Aufgabe"});
+     if(k.mode==="every"&&!k.stops&&n>0&&done>0&&done%n===0)post.push({d:taskT(k)*f,label:k.name||"Prüfung"})});
+    const fin=end+m.takt;m.readyAt=fin;if(fin<=D+E)m.parts++}
+   post.forEach(q=>{const e2=work(end,q.d);if(e2<=D+E){log.push({type:"task",m:x.m,from:end,to:e2,label:q.label+" · "+m.name});end=e2}else side.push({m:x.m,d:q.d,since:end,label:q.label})});
   }
-  if(stk+ms<=0)return {w:1,t:'Stückzahl oben im Block eintragen (oder Zykluszeit für die Automatik)'};
-  const base=ms?`(${fm(stk)} + ${fm(ms)})`:fm(stk);
-  if(r.mode==='int'){
-    if(n<1)return {w:1,t:'Intervall eintragen (jedes … Teil, mindestens 1)'};
-    return {t:`${base} Stk ÷ ${fm(n)} × ${t} ${u} = ${res}`};
-  }
-  return {t:`${base} Stk × ${t} ${u} = ${res}`};
+  t=end;
+ }
+ M.forEach(m=>{if(!m.ok)return;advance(m,D);
+  // bereits laufendes erstes Teil
+  if(!m.robot&&m.e.running&&parseT(m.e.rest||m.takt/2)<=D&&!m.blocked)m.parts=Math.min(m.target,m.parts+1);
+  if(m.robot&&m.stock===0&&m.parts<m.target)m.wait+=Math.max(0,D-Math.max(m.starve,t));
+  if(!m.robot&&m.parts<m.target&&m.readyAt<D)m.wait+=Math.max(0,D-Math.max(m.readyAt,t))});
+ // Bedarf: Arbeit, die nötig wäre, damit keine Maschine warten muss
+ let demand=0;const rows=M.map(m=>{let max=0,need=0;
+  if(m.ok){const stop=m.tasks.reduce((s,k)=>{const n=Math.floor(parseT(k.n)),d=taskT(k)*f;return !k.stops?s:k.mode==="part"?(m.robot?s:s+d):k.mode==="every"&&n>0?s+d/n:s},0);
+   max=Math.min(m.target,Math.floor(m.robot?D/(m.takt+stop)+E:S.net/(m.takt+m.h+stop)+E));
+   need=(m.robot?Math.ceil(max/m.cap)*m.h:max*m.h);
+   m.tasks.forEach(k=>{const d=taskT(k)*f,n=Math.floor(parseT(k.n));need+=k.mode==="part"?d*max:k.mode==="every"?(n>0?d*Math.floor(max/n):0):d*times(k)})}
+  const b=m.e.backlog||{};if(b.on)need+=Math.floor(parseT(b.count))*parseT(b.time)*f;
+  demand+=need;return{name:m.name,parts:m.parts,max:Math.max(max,m.parts),wait:m.wait,need,target:m.target}});
+ p.extra.forEach(k=>{demand+=taskT(k)*(k.mode==="shift"||k.mode==="end"?times(k):Math.max(1,parseT(k.n)))*f});
+ demand+=walked;
+ log.forEach(l=>{let d=l.to-l.from;if(P>0&&l.from<ps&&l.to>pe-E)d-=P;busy+=d});
+ side.filter(j=>j.end||j.since<D-30).forEach(j=>warn.push("Nicht geschafft: "+j.label+(j.m!=null?" · "+M[j.m].name:"")));
+ log.sort((a,b)=>a.from-b.from);
+ return{S,rows,log,warn:[...new Set(warn)],demand,walked,busy,pct:S.net?demand/(S.net)*100:0,busyPct:S.net?busy/S.net*100:0}
 }
 
-function availMin(){
-  const dur=shiftDur();
-  return Math.max(0,(dur-Math.max(0,num(S.shift.pause)))*(1-Math.min(100,Math.max(0,num(S.shift.puffer)))/100));
-}
-function perPartAndFix(b){
-  let a=0,fix=0,fixMs=0;
-  b.rows.forEach(r=>{
-    const t=Math.max(0,num(r.min))/(r.unit==='s'?60:1),n=Math.max(0,numI(r.n));
-    if(r.mode==='fix'){fix+=t*n;return}
-    const pp=r.mode==='teil'?t:(n>=1?t/n:0);
-    a+=pp;
-    if(inclMs(r,b)){fix+=pp*effMs(b);fixMs+=pp*effMs(b)}
-  });
-  return {a,fix,fixMs};
-}
-const blockTime=b=>b.rows.reduce((s,r)=>s+rowMin(r,b),0);
-function blockMax(bi,avail){
-  const b=S.blocks[bi];
-  const others=S.blocks.reduce((s,x,i)=>i===bi?s:s+blockTime(x),0);
-  const {a,fix,fixMs}=perPartAndFix(b);
-  const free=avail-others-fix;
-  const maMax=a>0?Math.floor(Math.max(0,free)/a+1e-9):Infinity;
-  const mMax=zykMin(b)>0?autoStk(b):Infinity;
-  const max=Math.min(maMax,mMax);
-  return {a,fix,fixMs,others,free,maMax,mMax,max,by:mMax<=maMax?'Maschine':'Mitarbeiter'};
-}
-function mxHtml(b,bi,avail){
-  const m=blockMax(bi,avail);
-  if(!isFinite(m.max))return '';
-  const mTxt=isFinite(m.mMax)?`${m.mMax} Stk (${fm(ltMin(b))} min ÷ ${fm(zykMin(b))} min)`:'nicht berechenbar (Zykluszeit fehlt)';
-  const aTxt=isFinite(m.maMax)?`${m.maMax} Stk (${fm(Math.max(0,m.free))} min frei ÷ ${fm(m.a)} min je Teil)`:'unbegrenzt (keine Aufgaben pro Teil eingetragen)';
-  const frei=`Frei = nutzbar ${fm(avail)} − andere Blöcke ${fm(m.others)} − feste Aufgaben ${fm(m.fix)}${m.fixMs>0?` (davon mannlose Teile: ${fm(m.fixMs)} min)`:''} = ${fm(m.free)} min`;
-  const btn=m.max>0?'<button data-act="takeMax">Maximum als Stückzahl übernehmen</button>':'';
-  return `<div class="mxh"><span>Maximal schaffbar</span><b>${m.max} Stk</b><em>begrenzt durch ${m.by}</em></div><div class="mxd">Maschine: ${mTxt}<br>${frei}</div>${btn}`;
-}
-function blockHints(b,dur){
-  const h=[],zk=zykMin(b),as=autoStk(b),given=numI(b.stk);
-  if(zk>0){
-    if(given>0){if(as>0&&as!==given)h.push({t:`Eingetragene Stückzahl gilt (Laufzeit ÷ Zykluszeit ergäbe ${as} Stk)`})}
-    else h.push({t:`Stückzahl automatisch: ${fm(ltMin(b))} min ÷ ${fm(zk)} min = ${as} Stk`});
-  }else if(clean(b.lt)!==''&&given<=0)h.push({w:1,t:'Für die automatische Stückzahl die Zykluszeit eintragen'});
-  if(clean(b.lt)!==''&&ltMin(b)>dur)h.push({w:1,t:`Laufzeit (${fm(ltMin(b))} min) ist länger als die Schicht (${fm(dur)} min)`});
-  if(b.art==='robot'&&numI(b.ms)<=0&&mltMin(b)>0){
-    if(zk>0)h.push({t:`Mannlos: ${fm(mltMin(b))} min ÷ ${fm(zk)} min = ${autoMs(b)} Stk`});
-    else h.push({w:1,t:'Für die mannlosen Teile Zykluszeit eintragen oder die Teile direkt angeben'});
-  }
-  if(b.art==='robot'&&numI(b.ms)>0&&clean(b.mlt)===''&&zk>0)h.push({t:`Mannlos: ${fm(numI(b.ms))} Stk × ${fm(zk)} min = ${fm(numI(b.ms)*zk)} min`});
-  return h;
-}
-function calc(){
-  const dur=shiftDur(),avail=availMin();
-  let total=0;
-  S.blocks.forEach((b,bi)=>{
-    let bs=0;
-    const si=document.querySelector(`[data-b="${bi}"] [data-f="stk"]`);
-    if(si)si.placeholder=autoStk(b)>0?'Auto '+autoStk(b):'0';
-    const mi=document.querySelector(`[data-b="${bi}"] [data-f="ms"]`);
-    if(mi)mi.placeholder=autoMs(b)>0?'Auto '+autoMs(b):'0';
-    const ml=document.querySelector(`[data-b="${bi}"] [data-f="mlt"]`);
-    if(ml)ml.placeholder=(clean(b.mlt)===''&&numI(b.ms)>0&&zykMin(b)>0)?'Auto '+fm(numI(b.ms)*zykMin(b)/(b.mu==='min'?1:60)):'0';
-    const bh=document.querySelector(`[data-bh="${bi}"]`);
-    if(bh)bh.innerHTML=blockHints(b,dur).map(x=>`<div class="${x.w?'w':''}">${x.t}</div>`).join('');
-    const mx=document.querySelector(`[data-mx="${bi}"]`);
-    if(mx)mx.innerHTML=mxHtml(b,bi,avail);
-    b.rows.forEach((r,ri)=>{
-      const m=rowMin(r,b);bs+=m;
-      const o=document.querySelector(`[data-out="${bi}-${ri}"]`);
-      if(o)o.textContent=fm(m)+' min';
-      const c=document.querySelector(`[data-rc="${bi}-${ri}"]`),x=calcText(r,b);
-      if(c){c.textContent=x.t;c.classList.toggle('w',!!x.w)}
-      const mn=document.querySelector(`[data-mn="${bi}-${ri}"]`);
-      if(mn)mn.hidden=!(effMs(b)>0);
-    });
-    const t=document.querySelector(`[data-bt="${bi}"]`);
-    if(t)t.textContent=fm(bs)+' min';
-    total+=bs;
-  });
-  document.getElementById('gesamt').textContent=fmt(dur)+' min ('+Math.floor(dur/60)+' h '+String(Math.round(dur%60)).padStart(2,'0')+' min)';
-  const pct=avail>0?total/avail*100:0;
-  const cls=pct>100?'bad':pct>90?'warn':'ok';
-  const txt=pct>100?'Überlastet':pct>90?'Knapp':'Machbar';
-  const col=`var(--${cls})`;
-  document.getElementById('pct').textContent=Math.round(pct)+' %';
-  const st=document.getElementById('state');st.textContent=txt;st.style.color=col;
-  document.getElementById('need').textContent=fmt(total)+' min';
-  document.getElementById('avail').textContent=fmt(avail)+' min';
-  const d=avail-total;
-  document.getElementById('diff').innerHTML=d>=0?`Reserve <b>${fmt(d)} min</b>`:`Fehlt <b>${fmt(-d)} min</b>`;
-  const f=document.getElementById('fill');
-  f.style.width=Math.min(100,pct)+'%';f.style.background=col;
-  schedPlan();
-}
+const KEY="cnc_auslastung_v2";
+const $=id=>document.getElementById(id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const SHIFTS={"Früh":["04:20","12:30"],"Spät":["12:20","20:30"],"Nacht":["20:20","04:30"],"Normal":["06:00","18:00"],"Eigene":null};
+const newPlan=()=>({id:uid(),date:today(),employee:"",shift:"Früh",from:"04:20",to:"12:30",pause:"30",pauseAt:"",buffer:"10",strict:true,tolerance:"0",defaultWalk:"0,5",walk:{},entries:[],extra:[]});
+const newTask=()=>({id:uid(),name:"",time:"",unit:"min",mode:"part",n:"",stops:false,pin:false,article:"",machines:[]});
+const newEntry=()=>({uid:uid(),name:"",mode:"manual",article:"",cycle:"",handling:"",robot:"",stock:"",fill:"",target:"",running:false,rest:"",tasks:[],backlog:{on:false,count:"",hours:"",time:"",blocks:false}});
+let db={walks:{},machines:[],articles:[],tasks:[],plans:[],plan:newPlan()},tab="plan",result=null,storeOk=true;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.plan){db=s;db.walks=db.walks||{}}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));storeOk=true}catch(e){storeOk=false}}
+const fmt=n=>String(Math.round(n*10)/10).replace(".",",");
+const clock=m=>{const x=(clockMin(db.plan.from)+Math.round(m))%1440;return String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0")};
 
-function onField(e){
-  const t=e.target,key=t.dataset.f||t.dataset.s;
-  if(!key)return;
-  const po=document.getElementById('planOut');if(po&&po.firstElementChild)po.classList.add('stale');
-  const val=t.type==='checkbox'?t.checked:t.value;
-  if(t.dataset.s){
-    S.shift[t.dataset.s]=val;
-    if(t.dataset.s==='typ'&&SHIFTS[val]){S.shift.von=SHIFTS[val][1];S.shift.bis=SHIFTS[val][2];document.getElementById('von').value=S.shift.von;document.getElementById('bis').value=S.shift.bis;}
-  }else{
-    const bi=+t.closest('[data-b]').dataset.b,rowEl=t.closest('[data-r]');
-    if(rowEl){
-      const r=S.blocks[bi].rows[+rowEl.dataset.r];
-      r[key]=val;
-      if(key==='mode'){r.n='';r.wk=null;r.fg='';save();render();return}
-      if(key==='task'||key==='wk'){save();render();return}
-    }else{
-      S.blocks[bi][key]=val;
-      if(key==='art'){save();render();return}
-      if(key==='name'){S.blocks[bi].art=isRobot(val)?'robot':'hand';if(val===OTHER)S.blocks[bi].rows.forEach(r=>{r.mode='fix';r.n=r.n||'1'});const n=applyMachineStd(S.blocks[bi]);save();render();if(n)msg(n+' Standard-Aufgabe(n) für '+val+' eingefügt.');return}
-    }
-  }
-  if(['min','n','stk','pause','puffer','zyk','lt','mlt','ms','wg','fg'].includes(key))t.classList.toggle('bad',!okNum(t.value));
-  save();calc();
-}
-document.addEventListener('input',onField);
-document.addEventListener('change',e=>{if(e.target.type==='checkbox')onField(e)});
-
-document.addEventListener('click',e=>{
-  const a=e.target.closest('[data-act]');if(!a)return;
-  const blk=a.closest('[data-b]'),bi=blk?+blk.dataset.b:-1,rowEl=a.closest('[data-r]');
-  if(a.dataset.act==='addRow')S.blocks[bi].rows.push(newRow());
-  if(a.dataset.act==='delRow'){S.blocks[bi].rows.splice(+rowEl.dataset.r,1);}
-  if(a.dataset.act==='delBlock'){S.blocks.splice(bi,1);}
-  if(a.dataset.act==='up'&&bi>0){[S.blocks[bi-1],S.blocks[bi]]=[S.blocks[bi],S.blocks[bi-1]]}
-  if(a.dataset.act==='down'&&bi>=0&&bi<S.blocks.length-1){[S.blocks[bi+1],S.blocks[bi]]=[S.blocks[bi],S.blocks[bi+1]]}
-  if(a.dataset.act==='saveStd'){const b=S.blocks[bi],n=setMachineStd(b.name,b.rows);msg(n?n+' Aufgaben als Standard für '+b.name+' gespeichert. Sie kommen künftig beim Wählen dieser Maschine automatisch mit.':'Keine Aufgabe zum Speichern vorhanden.')}
-  if(a.dataset.act==='clearStd'){const nm=S.blocks[bi].name;if(S.maschStd)delete S.maschStd[nm];msg('Standard für '+nm+' gelöscht.')}
-  if(a.dataset.act==='takeMax'){const m=blockMax(bi,availMin());if(isFinite(m.max)&&m.max>0)S.blocks[bi].stk=String(m.max);}
-  save();render();
-});
-
-document.getElementById('addBlock').onclick=()=>{S.blocks.push(newBlock());save();render()};
-function renderTasks(){
-  document.getElementById('taskList').innerHTML=S.tasks.map((t,i)=>`<span class="chip">${esc(t)}<button data-deltask="${i}" aria-label="${esc(t)} löschen">✕</button></span>`).join('');
-}
-document.addEventListener('click',e=>{
-  const d=e.target.closest('[data-deltask]');if(!d)return;
-  const name=S.tasks[+d.dataset.deltask];
-  S.tasks.splice(+d.dataset.deltask,1);
-  S.blocks.forEach(b=>b.rows.forEach(r=>{if(r.task===name)r.task=''}));
-  save();render();
-});
-
-const HEAD=['Datum','Mitarbeiter','Schicht','Von','Bis','Maschine','Teilenummer','Stückzahl','Aufgabe','Zeit','Einheit','Bezug','Intervall/Anzahl','Ergebnis (min)','Betriebsart','Zykluszeit (min)','Laufzeit (min)','Stückzahl mannlos','inkl. mannlos','Bemerkung'];
-function buildTable(withHead){
-  const sh=shiftTimes();
-  const fx=v=>String(Math.round(v*1000)/1000).replace('.',',');
-  const dt=(S.shift.datum||'').split('-').reverse().join('.');
-  const rows=withHead?[HEAD]:[];
-  S.blocks.forEach(b=>b.rows.forEach(r=>{
-    if(!r.task)return;
-    const mode=MODES.find(x=>x[0]===r.mode)||[0,''];
-    rows.push([dt,S.shift.ma||'',sh[0],sh[1],sh[2],b.name,(b.teil||'').trim(),isOther(b)?'':fx(effStk(b)),r.task,fx(num(r.min)),r.unit==='s'?'s':'min',mode[1],r.mode==='teil'?'':fx(numI(r.n)),fx(rowMin(r,b)),
-      isOther(b)?'':b.art==='robot'?'Robotisiert':'Von Hand',isOther(b)?'':fx(zykMin(b)),isOther(b)?'':fx(ltMin(b)),isOther(b)?'':fx(effMs(b)),isOther(b)?'':inclMs(r,b)?'ja':'nein',isOther(b)?(r.note||''):'']);
-  }));
-  return rows.map(r=>r.map(c=>String(c??'').replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
-}
-function warnings(){
-  const w=[];
-  if(!(S.shift.ma||'').trim())w.push('Mitarbeiter fehlt');
-  S.blocks.forEach((b,i)=>{
-    const p='Block '+(i+1)+': ',used=b.rows.filter(r=>r.task);
-    if(!b.name)w.push(p+'Maschine fehlt');
-    if(!isOther(b)&&!(b.teil||'').trim())w.push(p+'Teilenummer fehlt');
-    if(b.rows.some(r=>!r.task))w.push(p+'Zeile ohne Aufgabe wird nicht kopiert');
-    if(used.some(r=>!num(r.min)))w.push(p+'Zeit fehlt');
-    if(used.some(r=>r.mode!=='fix')&&!effStk(b))w.push(p+'Stückzahl fehlt');
-    if(used.some(r=>r.mode==='int'&&numI(r.n)<1))w.push(p+'Intervall fehlt');
-    if(used.some(r=>r.mode==='fix'&&numI(r.n)<=0))w.push(p+'Anzahl pro Schicht fehlt');
-  });
-  return w;
-}
-function hm(off){const p=(S.shift.von||'00:00').split(':').map(Number);const x=Math.round(((p[0]||0)*60+(p[1]||0)+off)%1440)%1440;return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')}
-function planRun(opts){opts=opts||{};
-  const dur=shiftDur(),f=1/(1-Math.min(.9,Math.max(0,num(S.shift.puffer))/100)),pause=Math.max(0,num(S.shift.pause));
-  const M=[],warn=[],E=[],OT={pq:new Map(),pool:0},miss=new Set();
-  const rk=m=>opts.rank&&opts.rank[m.bi]!=null?opts.rank[m.bi]:m.bi;
-  const seg=(a,t0,t1,k,l,mi)=>{if(t1>t0+1e-9)a.push(mi==null?{t0,t1,k,l}:{t0,t1,k,l,mi})};
-  const addQ=(m,l,t)=>{if(t>1e-9&&l)m.pq.set(l,(m.pq.get(l)||0)+t)};
-  const takeQ=(m,x)=>{const out=[];for(const [l,v] of m.pq){if(x<=1e-9)break;const u=Math.min(v,x);out.push(l+' ('+fm(u*f)+' min)');x-=u;if(v-u<=1e-9)m.pq.delete(l);else m.pq.set(l,v-u)}return out.length?out.join(', '):'Nebentätigkeiten'};
-  S.blocks.forEach((b,bi)=>{
-    if(isOther(b)){b.rows.forEach(r=>{if(!r.task)return;const t=Math.max(0,num(r.min))/(r.unit==='s'?60:1),n=Math.max(0,numI(r.n));OT.pool+=t*n;addQ(OT,(b.teil&&b.teil.trim()?b.teil.trim()+': ':'')+r.task+(r.note&&r.note.trim()?' – '+r.note.trim():''),t*n)});return}
-    const lab=b.name||('Block '+(bi+1)),Z=zykMin(b),cap=opts.free?autoStk(b):effStk(b);
-    if(!(Z>0)||!(cap>0)){warn.push(lab+': Zykluszeit eintragen, sonst wird die Maschine nicht eingeplant');return}
-    const m={i:M.length,bi,lab,Z,cap,robot:b.art==='robot',w:clean(b.wg)===''?0.5:Math.max(0,num(b.wg)),runCap:ltMin(b),parts:0,run:0,ph:'',since:0,tEnd:0,H:0,pp:0,ppL:[],pool:0,pq:new Map(),svc:[],soft:[],hard:[],rel:0,wait:0,late:0,segs:[]};
-    b.rows.forEach(r=>{
-      if(!r.task)return;
-      const t=Math.max(0,num(r.min))/(r.unit==='s'?60:1),n=Math.max(0,numI(r.n)),wk=effWk(r),ms=inclMs(r,b)?effMs(b):0;
-      if(r.mode==='teil'){if(wk==='haupt'&&!m.robot)m.H+=t;else{m.pp+=t;m.ppL.push({l:r.task,t})}m.pool+=t*ms;addQ(m,r.task,t*ms)}
-      else if(r.mode==='fix'){m.pool+=t*n;addQ(m,r.task,t*n)}
-      else if(n>0){m.svc.push({t,iv:n,time:false,hard:wk==='hart',fg:Math.max(0,num(r.fg))/(r.unit==='s'?60:1),next:n,label:r.task});if(ms&&r.mode==='int'){m.pool+=t*ms/n;addQ(m,r.task,t*ms/n)}}
-    });
-    M.push(m);
-  });
-  const canGo=(m,t)=>m.parts<m.cap&&m.run+m.Z<=m.runCap+1e-9&&t+m.Z<=dur+1e-9;
-  const go=(m,t)=>{
-    if(!canGo(m,t)){m.ph='done';m.since=t;return}
-    m.ph='run';m.tEnd=t+m.Z;seg(m.segs,t,t+m.Z,'run','Läuft');
-  };
-  const resume=(m,t)=>{
-    const hand=!m.robot&&m.H>0;
-    if(!canGo(m,t+(hand?m.H*f:0))){m.ph='done';m.since=t;return}
-    if(hand){m.ph='need';m.since=t}else go(m,t);
-  };
-  const complete=m=>{
-    const tc=m.tEnd;m.parts++;m.run+=m.Z;m.pool+=m.pp;m.ppL.forEach(x=>addQ(m,x.l,x.t));
-    if(m.rel>0){m.hard.push({t:m.rel,label:'Freigabemessung'});m.rel=0}
-    m.svc.forEach(s=>{
-      while(!s.pend&&(s.time?m.run:m.parts)>=s.next-1e-9){
-        if(s.hard){m.hard.push({t:s.t,label:s.label,s});s.pend=true}
-        else{m.soft.push({t:s.t,label:s.label,due:tc});s.next+=s.iv}
-      }
-    });
-    if(m.hard.length){m.ph='block';m.since=tc;return}
-    resume(m,tc);
-  };
-  const advance=up=>{for(;;){let m=null;M.forEach(x=>{if(x.ph==='run'&&x.tEnd<=up+1e-9&&(!m||x.tEnd<m.tEnd))m=x});if(!m)return;complete(m)}};
-  const dueIn=m=>{let best=Infinity;m.svc.forEach(s=>{if(!s.hard||s.pend)return;const rem=s.next-(s.time?m.run:m.parts);const k=Math.max(1,Math.ceil((rem-1e-9)/(s.time?m.Z:1)));best=Math.min(best,m.tEnd+(k-1)*m.Z)});return best};
-  const trav=(a,b)=>{if(a<0||a===b||M[a].lab===M[b].lab)return 0;const k=[M[a].lab,M[b].lab].sort().join('|'),v=S.weg&&S.weg[k];
-    if(v!==undefined&&clean(v)!=='')return num(v)/60*f;
-    miss.add(M[a].lab+' ↔ '+M[b].lab);return (clean(S.wegStd)===''?30:num(S.wegStd))/60*f};
-  const waitSeg=(m,t)=>{if(t>m.since+1e-9){seg(m.segs,m.since,t,'wait','Wartet auf Mitarbeiter');m.wait+=t-m.since}};
-  M.forEach(m=>resume(m,0));
-  let te=0,loc=-1,paused=pause<=0,g=0;
-  while(te<dur-1e-9&&g++<40000){
-    advance(te);
-    if(!paused&&te>=dur/2-1e-9){const d=Math.min(pause,dur-te);seg(E,te,te+d,'pause','Pause');te+=d;paused=true;continue}
-    let a=null;
-    const bl=M.filter(m=>m.ph==='block').sort((x,y)=>x.since-y.since)[0];
-    if(bl)a={k:'hard',m:bl};
-    else{
-      const nd=M.filter(m=>m.ph==='need').sort((x,y)=>rk(x)-rk(y)||x.since-y.since)[0];
-      if(nd)a={k:'hand',m:nd};
-      else{
-        let sj=null;M.forEach(m=>m.soft.forEach(j=>{if(!sj||j.due<sj.j.due)sj={m,j}}));
-        if(sj)a={k:'soft',m:sj.m,j:sj.j};
-        else{const pl=M.filter(m=>m.pool>1e-6).sort((x,y)=>y.pool-x.pool)[0];if(pl)a={k:'fill',m:pl};else if(OT.pool>1e-6)a={k:'other'}}
-      }
-    }
-    if(!a){
-      let nx=dur;M.forEach(m=>{if(m.ph==='run'&&m.tEnd<nx)nx=m.tEnd});
-      if(nx<=te+1e-9)break;
-      seg(E,te,nx,'idle','Warten');te=nx;continue;
-    }
-    if(a.k==='other'){
-      let need=Infinity,nm=null;
-      M.forEach(x=>{if(x.ph==='run'){const t=Math.min(x.robot||x.H<=0?Infinity:x.tEnd,dueIn(x));if(t<need){need=t;nm=x}}});
-      let d=Math.min(OT.pool,12)*f;
-      if(nm)d=Math.min(d,need-te-trav(loc,nm.i));
-      if(d<Math.min(0.5,Math.min(OT.pool,12)*f)){
-        const nx=Math.min(dur,Math.max(te+0.25,nm?need:dur));
-        seg(E,te,nx,'idle','Warten'+(nm?' bei '+nm.lab:''));te=nx;continue;
-      }
-      d=Math.min(d,dur-te);
-      seg(E,te,te+d,'fill','Andere Tätigkeit: '+takeQ(OT,d/f));OT.pool-=d/f;te+=d;continue;
-    }
-    const m=a.m,tr=trav(loc,m.i),ts=te+tr;
-    if(ts>=dur-1e-9){seg(E,te,dur,'travel','Weg zu '+m.lab,m.i);te=dur;break}
-    let d=0;
-    if(a.k==='fill'){
-      let need=Infinity,nm=null;
-      M.forEach(x=>{if(x.ph==='run'){const t=Math.min(x.robot||x.H<=0?Infinity:x.tEnd,dueIn(x));if(t<need){need=t;nm=x}}});
-      d=Math.min(m.pool,12)*f;
-      if(nm)d=Math.min(d,need-ts-trav(m.i,nm.i));
-      if(d<Math.min(0.5,Math.min(m.pool,12)*f)){
-        const nx=Math.min(dur,Math.max(te+0.25,nm?need:dur));
-        seg(E,te,nx,'idle','Warten'+(nm?' bei '+nm.lab:''));te=nx;if(nm)loc=nm.i;continue;
-      }
-      d=Math.min(d,dur-ts);
-    }
-    seg(E,te,ts,'travel','Weg zu '+m.lab,m.i);
-    if(a.k==='hand'){
-      waitSeg(m,ts);const e=Math.min(dur,ts+m.H*f);
-      seg(E,ts,e,'hand',m.lab+': Einlegen/Start',m.i);seg(m.segs,ts,e,'hand','Mitarbeiter lädt');
-      te=e;loc=m.i;go(m,te);
-    }else if(a.k==='hard'){
-      waitSeg(m,ts);const j=m.hard.shift(),e=Math.min(dur,ts+j.t*f);
-      seg(E,ts,e,'service',m.lab+': '+j.label,m.i);seg(m.segs,ts,e,'service',j.label);
-      te=e;loc=m.i;
-      if(j.s){j.s.pend=false;j.s.next=(j.s.time?m.run:m.parts)+j.s.iv;if(j.s.fg>0)m.rel=j.s.fg}
-      if(m.hard.length)m.since=te;else resume(m,te);
-    }else if(a.k==='soft'){
-      const j=a.j,e=Math.min(dur,ts+j.t*f);m.late+=Math.max(0,ts-j.due);
-      m.soft.splice(m.soft.indexOf(j),1);
-      seg(E,ts,e,'soft',m.lab+': '+j.label,m.i);te=e;loc=m.i;
-    }else{
-      seg(E,ts,ts+d,'fill',m.lab+': '+takeQ(m,d/f),m.i);m.pool-=d/f;te=ts+d;loc=m.i;
-    }
-  }
-  advance(dur);
-  M.forEach(m=>{if(m.ph==='need'||m.ph==='block')waitSeg(m,dur);m.rest=m.pool+m.soft.reduce((s,j)=>s+j.t,0)+m.hard.reduce((s,j)=>s+j.t,0)});
-  if(OT.pool>0.5)warn.push('Andere Tätigkeiten: '+fm(OT.pool*f)+' min bleiben im Plan unerledigt.');
-  if(miss.size)warn.push('Weg nicht eingetragen (Standardwert verwendet): '+[...miss].slice(0,6).join(', ')+(miss.size>6?' … (+'+(miss.size-6)+')':''));
-  if(g>=40000)warn.push('Berechnung wurde abgebrochen (zu viele Schritte).');
-  return {dur,f,M,E,warn,g};
-}
-function mergeSegs(a){const o=[];a.forEach(s=>{const l=o[o.length-1];if(l&&l.k===s.k&&l.l===s.l&&Math.abs(l.t1-s.t0)<1e-6)l.t1=s.t1;else o.push({...s})});return o}
-const PX={1:1.5,2:3,3:5,4:8,5:14};
-let planZoom=2,lastPlan=null;
-const mcol=i=>`hsl(${Math.round((i*137.5+20)%360)} 52% 40%)`;
-function shortM(n){const t=String(n||'').trim(),w=t.split(/\s+/),m=t.match(/-\s*(\d+)\s*$/);
-  if(m)return w[0]+' '+m[1];
-  return w[0]+(w[1]&&/^\d+$/.test(w[1])?' '+w[1]:'')}
-function scoreRun(R){let p=0,rest=0,late=0,wait=0;
-  R.M.forEach(m=>{p+=m.parts;rest+=m.rest;late+=m.late;wait+=m.wait});
-  const trv=R.E.filter(s=>s.k==='travel').reduce((a,s)=>a+s.t1-s.t0,0);
-  return {p,rest,late,wait,trv,sc:p*1000-rest*3-late-wait*0.5-trv*0.2}}
-/* Suche nach der besten Reihenfolge (Priorität der Blöcke): Regeln + Zufallsreihenfolgen + Nachbartausch */
-function optimize(free){
-  const t0=performance.now(),budget=2500;let tried=0;
-  const base=planRun({free});
-  const ids=base.M.map(m=>m.bi),byBi=bi=>base.M.find(m=>m.bi===bi);
-  const mk=o=>{const r={};o.forEach((bi,i)=>r[bi]=i);return r};
-  const ev=o=>{tried++;const R=planRun({free,rank:mk(o)});return {order:o,R,s:scoreRun(R)}};
-  const manual=ev(ids.slice());let best=manual;
-  const tryO=o=>{if(performance.now()-t0>budget)return;const x=ev(o);if(x.s.sc>best.s.sc+1e-9)best=x};
-  const by=f=>ids.slice().sort((a,b)=>f(byBi(a))-f(byBi(b)));
-  if(ids.length>1){
-    tryO(by(m=>m.Z));tryO(by(m=>-m.Z));tryO(by(m=>-m.H));tryO(by(m=>m.H));tryO(by(m=>-(m.H+m.pp)/m.Z));
-    let seed=12345;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-    for(let k=0;k<600&&performance.now()-t0<budget;k++){
-      const o=ids.slice();for(let i=o.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
-      tryO(o)}
-    for(let pass=0;pass<3;pass++){let imp=false;
-      for(let i=0;i<ids.length-1;i++){const o=best.order.slice();[o[i],o[i+1]]=[o[i+1],o[i]];const b0=best;tryO(o);if(best!==b0)imp=true}
-      if(!imp)break}
-  }
-  return {manual,best,tried,ms:Math.round(performance.now()-t0)}}
-
-function planHtml(R,info){
-  info=info||{};
-  const {dur,M}=R,E=mergeSegs(R.E),L=134,pxm=PX[planZoom]||3,free=!!info.free;
-  const warnH=R.warn.map(x=>`<div class="rc w">${esc(x)}</div>`).join('');
-  if(!M.length)return warnH+'<div class="rc">Keine Maschine mit Zykluszeit und Stückzahl vorhanden.</div>';
-  const empH=34,rh=24,top=22,H=top+empH+M.length*rh+8,PADX=8,Wc=Math.round(dur*pxm)+2*PADX;
-  const sx=t=>PADX+Math.min(t,dur)*pxm,yM=i=>top+empH+i*rh;
-  const fit=(w,t)=>{const c=Math.floor((w-6)/5.6);if(c<2)return '';return t.length>c?t.slice(0,Math.max(1,c-1))+'…':t};
-  const txt=(x,y,w,h,lines,cls)=>{const l=lines.map((t,i)=>{const f=fit(w,t);return f?`<text x="3" y="${11+i*12}" class="${cls||'gbt'}"${i===0&&lines.length>1?' font-weight="600"':''}>${esc(f)}</text>`:''}).join('');
-    return l?`<svg x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${h}">${l}</svg>`:''};
-  const step=pxm>=5?30:60;
-  let g=`<svg viewBox="0 0 ${Wc} ${H}" width="${Wc}" height="${H}" role="img" aria-label="Zeitdiagramm der Schicht" style="display:block">`;
-  M.forEach((m,i)=>{if(i%2===0)g+=`<rect x="0" y="${yM(i)-3}" width="${Wc}" height="${rh}" fill="var(--bg)" opacity=".6"/>`});
-  for(let h=0;h<=dur+1e-9;h+=step){const x=sx(h);g+=`<line x1="${x}" x2="${x}" y1="14" y2="${H-6}" class="gl"/><text x="${x}" y="10" class="gt" text-anchor="${h===0?'start':'middle'}">${hm(h)}</text>`}
-  /* Mitarbeiter-Zeile: Farbe = Maschine, Streifen oben = Art der Tätigkeit */
-  E.forEach(s=>{if(s.k==='idle')return;
-    const x=sx(s.t0),w=Math.max(1,sx(s.t1)-x),y=top,h=empH-6,dt=`${hm(s.t0)}–${hm(s.t1)} · ${s.l||s.k} · ${fm(s.t1-s.t0)} min`;
-    const oth=s.k==='fill'&&s.mi==null,m=s.mi!=null?M.find(z=>z.i===s.mi):null,sh=m?shortM(m.lab):(oth?'Andere':'');
-    const task=m&&s.l?s.l.slice(m.lab.length+2):(oth?s.l.slice(s.l.indexOf(': ')+2):'');
-    if(s.k==='pause'||s.k==='travel'){
-      g+=`<rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${h}" class="gb g-${s.k}" data-d="${esc(dt)}"/>`;
-      g+=txt(x,y,w,h,[s.k==='pause'?'Pause':'Weg → '+sh],'gt');
-    }else{
-      g+=`<rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${h}" fill="${oth?'#7a6a58':mcol(s.mi)}" class="gb" data-d="${esc(dt)}"/>`;
-      g+=`<rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="4" class="g-${s.k}" pointer-events="none"/>`;
-      g+=txt(x,y+4,w,h-4,[sh,task]);
-    }});
-  /* Maschinen-Zeilen: was passiert an der Maschine */
-  M.forEach((m,i)=>{
-    mergeSegs(m.segs).forEach(s=>{if(s.k==='idle')return;
-      const x=sx(s.t0),w=Math.max(1,sx(s.t1)-x),y=yM(i),dt=`${m.lab}: ${hm(s.t0)}–${hm(s.t1)} · ${s.l||s.k} · ${fm(s.t1-s.t0)} min`;
-      g+=`<rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${rh-6}" class="gb g-${s.k}" data-d="${esc(dt)}"/>`;
-      g+=txt(x,y+1,w,rh-6,[s.l||s.k],s.k==='run'?'gt':'gbt');
-    })});
-  g+='</svg>';
-  let lab=`<svg class="glab" viewBox="0 0 ${L} ${H}" width="${L}" height="${H}" aria-hidden="true">`;
-  lab+=`<text x="4" y="${top+empH/2}" class="gt" style="font-weight:700;fill:var(--ink)">Mitarbeiter</text>`;
-  M.forEach((m,i)=>{lab+=`<rect x="4" y="${yM(i)+3}" width="9" height="9" rx="2" fill="${mcol(i)}"/><text x="18" y="${yM(i)+12}" class="gt">${esc(m.lab.slice(0,19))}</text>`});
-  lab+='</svg>';
-
-  const sum=ks=>E.filter(s=>ks.includes(s.k)).reduce((a,s)=>a+s.t1-s.t0,0);
-  const busy=sum(['hand','service','soft','fill']),trv=sum(['travel']),idle=sum(['idle']),pz=sum(['pause']);
-  const util=dur-pz>0?(busy+trv)/(dur-pz)*100:0;
-  const legM=M.map((m,i)=>`<span><i style="background:${mcol(i)}"></i>${esc(shortM(m.lab))}</span>`).join('')+(E.some(s=>s.k==='fill'&&s.mi==null)?'<span><i style="background:#7a6a58"></i>Andere Tätigkeit</span>':'');
-  const legK=[['hand','Einlegen/Start'],['service','Eingriff'],['soft','Prüfung/Messung'],['fill','Nebentätigkeiten']].map(([k,l])=>`<span><i class="g-${k}"></i>${l}</span>`).join('');
-  const legR=[['run','Maschine läuft'],['wait','Maschine wartet'],['travel','Weg'],['pause','Pause']].map(([k,l])=>`<span><i class="g-${k}"></i>${l}</span>`).join('');
-
-  /* Machbarkeit je Maschine */
-  let tg=0,tp=0;
-  const rows=M.map(m=>{
-    const bad=m.wait>5||m.rest>0.5||m.late>0.5;tg+=m.cap;tp+=m.parts;
-    const miss=m.cap-m.parts,notes=[];
-    if(m.wait>5)notes.push('Maschine wartet '+fm(m.wait)+' min');
-    if(m.late>0.5)notes.push('Prüfungen '+fm(m.late)+' min spät');
-    if(m.rest>0.5)notes.push('Rückstand '+fm(m.rest)+' min');
-    let st,c;
-    if(free){if(miss<=0){st='✓ voll ausgelastet';c='ok'}else{st='− '+miss+' Stk (Mitarbeiter-Engpass)';c='wn'}}
-    else if(miss>0){st='✗ nur '+m.parts+' von '+m.cap;c='bd'}
-    else if(bad){st='⚠ knapp: '+notes.join(', ');c='wn'}
-    else{st='✓ machbar';c='ok'}
-    return `<tr><td><span class="sw" style="background:${mcol(m.i)}"></span>${esc(m.lab)}</td><td>${m.cap}</td><td><b>${m.parts}</b></td><td>${fm(m.wait)}</td><td class="${c}">${esc(st)}</td></tr>`}).join('');
-  const anyMiss=M.some(m=>m.parts<m.cap),anyBad=M.some(m=>m.wait>5||m.rest>0.5||m.late>0.5);
-  let vd;
-  if(free)vd=`<div class="vd ${tp<tg?'w':''}"><b>Realistisch möglich: ${tp} Teile</b> (Maschinen-Limit ${tg}). Gerechnet mit allen Maschinen gleichzeitig, Wegen und Eingriffen. Die Reihenfolge der Blöcke gilt als Priorität.</div>`;
-  else if(anyMiss)vd=`<div class="vd b"><b>Nicht machbar wie eingetragen:</b> ${tg-tp} von ${tg} Teilen fehlen im Ablaufplan. Mit „Maximal möglichen Stückzahlen“ rechnen, um die erreichbaren Mengen zu sehen.</div>`;
-  else if(anyBad)vd=`<div class="vd w"><b>Machbar, aber knapp:</b> alle ${tg} Teile werden erreicht, bei einzelnen Maschinen gibt es Wartezeit, Verspätung oder Rückstand.</div>`;
-  else vd=`<div class="vd"><b>Machbar:</b> alle ${tg} Teile werden im Ablaufplan erreicht, ohne nennenswerte Wartezeit.</div>`;
-  const tbl=`<div class="mtw"><table class="mt"><thead><tr><th>Maschine</th><th>${free?'Maschinen-Limit':'Ziel'}</th><th>Geschafft</th><th>Wartezeit (min)</th><th>Ergebnis</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-  const takeBtn=free&&tp>0?'<div class="pbtns"><button data-plan="takeParts">Diese Stückzahlen als Stückzahl übernehmen</button></div>':'';
-
-  /* Reihenfolge-Optimierung */
-  let opt='';
-  if(info.opt){
-    const {manual,best,tried,ms}=info.opt,a=manual.s,b=best.s,same=best===manual;
-    const line=(t,s)=>`${t}: <b>${s.p} Stk</b> · Wartezeit ${fm(s.wait)} min · Wege ${fm(s.trv)} min · Rückstand ${fm(s.rest)} min · Verspätung ${fm(s.late)} min`;
-    const names=best.order.map((bi,i)=>`${i+1}. ${esc(M.find(m=>m.bi===bi).lab)}`).join('<br>');
-    opt=`<div class="vd ${same?'':'w'}" style="border-left-color:var(--accent)"><b>${same?'Deine Reihenfolge ist die beste gefundene.':'Bessere Reihenfolge gefunden.'}</b>
-      <div class="cmp">${line('Deine Reihenfolge',a)}<br>${line('Beste gefunden',b)}</div>
-      ${same?'':`<div class="cmp">Empfohlene Reihenfolge der Blöcke (Priorität):<br>${names}</div><div class="pbtns"><button data-plan="applyOrder">Reihenfolge übernehmen</button></div>`}
-      <div class="cmp">${tried} Reihenfolgen in ${ms} ms durchgespielt. Das ist eine Suche mit Faustregeln und Zufall, kein mathematischer Beweis des Optimums.</div></div>`;
-  }
-  const items=E.filter(s=>s.k!=='idle');
-  const list=items.slice(0,400).map(s=>`<div>${hm(s.t0)}–${hm(s.t1)} ${esc(s.l||s.k)} (${fm(s.t1-s.t0)} min)</div>`).join('');
-  const KL={run:'Maschine läuft',hand:'Mitarbeiter lädt/startet',service:'Eingriff',wait:'Wartet auf Mitarbeiter',done:'Fertig'};
-  const mach=M.map(m=>{const ss=mergeSegs(m.segs),last=ss.length?ss[ss.length-1].t1:0;
-    if(m.ph==='done'&&last<dur-.5)ss.push({t0:last,t1:dur,k:'done',l:'Fertig / Stückzahl erreicht'});
-    return `<div class="pmach"><b>${esc(m.lab)}</b> <span class="du">${m.parts} Stk</span>${ss.map(s=>`<div class="pmr pm-${s.k}"><span class="tm">${hm(s.t0)}–${hm(s.t1)}</span> ${esc(s.l||KL[s.k]||s.k)} <span class="du">${fm(s.t1-s.t0)} min</span></div>`).join('')}</div>`}).join('');
-  return `${warnH}${vd}${opt}${tbl}${takeBtn}
-  <div class="ps"><b>Mitarbeiter:</b> ${fm(busy)} min Arbeit · ${fm(trv)} min Wege · ${fm(idle)} min frei (Reserve) · Auslastung ${Math.round(util)} %</div>
-  <div class="ph3">Zeitdiagramm: wann welche Aufgabe an welcher Maschine</div>
-  <div class="hint" style="margin:0 0 6px">Obere Zeile = Mitarbeiter (Farbe = Maschine, Streifen oben = Art der Tätigkeit). Darunter eine Zeile je Maschine. Balken antippen für Details, mit dem Zoom die Beschriftung vergrößern.</div>
-  <div class="pdet" id="pdet">Balken antippen: Uhrzeit und Aufgabe erscheinen hier.</div>
-  <div class="glayout">${lab}<div class="gwrap">${g}</div></div>
-  <div class="leg"><b style="color:var(--ink)">Mitarbeiter:</b>${legM}</div>
-  <div class="leg"><b style="color:var(--ink)">Tätigkeit:</b>${legK}</div>
-  <div class="leg"><b style="color:var(--ink)">Maschine / sonst:</b>${legR}</div>
-  <details style="margin-top:10px"><summary>Was wann an welcher Maschine (Liste)</summary><div class="pmgrid" style="margin-top:8px">${mach}</div></details>
-  <details style="margin-top:6px"><summary>Reihenfolge des Mitarbeiters (${items.length} Schritte)</summary><div class="pl">${list}${items.length>400?'<div>…</div>':''}</div></details>`;
-}
-function showPlan(){
-  const o=document.getElementById('planOut');if(!lastPlan){o.innerHTML='';return}
-  let h;try{h=planHtml(lastPlan.R,lastPlan.info)}catch(e){h='<div class="rc w">Der Plan konnte nicht berechnet werden: '+esc(e.message)+'</div>'}
-  o.innerHTML='<div class="stalenote">Eingaben geändert, bitte neu berechnen.</div>'+h;o.classList.remove('stale');
-}
-function runPlan(kind){
-  const free=document.getElementById('pmode').value==='max',btn=document.getElementById(kind==='opt'?'optBtn':'planBtn'),old=btn.textContent;
-  btn.textContent=kind==='opt'?'Suche läuft…':'Rechne…';btn.disabled=true;
-  setTimeout(()=>{
-    try{
-      if(kind==='opt'){const t=optimize(free);lastPlan={R:t.best.R,info:{free,opt:t,order:t.best.order}}}
-      else lastPlan={R:planRun({free}),info:{free}};
-    }catch(e){lastPlan=null;document.getElementById('planOut').innerHTML='<div class="rc w">Der Plan konnte nicht berechnet werden: '+esc(e.message)+'</div>';btn.textContent=old;btn.disabled=false;return}
-    showPlan();btn.textContent=old;btn.disabled=false;
-  },20);
-}
-document.getElementById('planBtn').onclick=()=>runPlan('plan');
-document.getElementById('optBtn').onclick=()=>runPlan('opt');
-(()=>{const g=document.querySelector('.gauge'),set=()=>document.documentElement.style.setProperty('--gh',g.offsetHeight+'px');set();try{new ResizeObserver(set).observe(g)}catch(e){addEventListener('resize',set)}})();
-document.getElementById('pzoom').addEventListener('change',e=>{planZoom=+e.target.value;showPlan()});
-document.getElementById('planOut').addEventListener('click',e=>{
-  const bar=e.target.closest('.gb');
-  if(bar){const d=document.getElementById('pdet');if(d)d.textContent=bar.dataset.d;return}
-  const b=e.target.closest('[data-plan]');if(!b||!lastPlan)return;
-  if(b.dataset.plan==='takeParts'){
-    lastPlan.R.M.forEach(m=>{if(S.blocks[m.bi])S.blocks[m.bi].stk=String(m.parts)});
-    save();render();document.getElementById('pmode').value='soll';runPlan('plan');
-  }
-  if(b.dataset.plan==='applyOrder'){
-    const ord=lastPlan.info.order,inO=new Set(ord);
-    S.blocks=ord.map(bi=>S.blocks[bi]).concat(S.blocks.filter((_,i)=>!inO.has(i)));
-    save();render();runPlan('plan');
-  }
-});
-
-function updTeile(){document.getElementById('teileList').innerHTML=S.teile.map(t=>`<option value="${esc(t)}">`).join('')}
-document.addEventListener('change',e=>{
-  const t=e.target;
-  if(t.dataset.f!=='teil')return;
-  const v=t.value.trim(),bi=+t.closest('[data-b]').dataset.b;
-  t.value=v;S.blocks[bi].teil=v;
-  if(v&&!isOther(S.blocks[bi])&&!S.teile.includes(v)){S.teile.push(v);S.teile.sort();updTeile()}
-  save();
-});
-async function copyText(t){
-  try{await navigator.clipboard.writeText(t);return true}catch(e){}
-  try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}
-}
-const msg=t=>{const m=document.getElementById('exportMsg');m.textContent=t;clearTimeout(msg.h);msg.h=setTimeout(()=>m.textContent='',12000)};
-async function doCopy(withHead){
-  const t=buildTable(withHead);
-  if(!t||t===HEAD.join('\t')){msg('Nichts zu kopieren: keine Zeile mit gewählter Aufgabe.');return}
-  const ok=await copyText(t),w=warnings();
-  msg(ok?'Kopiert. In Excel unter die letzte Zeile einfügen (Strg+V).'+(w.length?' Hinweis: '+w.join('; ')+'.':''):'Kopieren wurde vom Browser blockiert.');
-}
-document.getElementById('copyBtn').onclick=()=>doCopy(false);
-document.getElementById('copyHead').onclick=()=>doCopy(true);
-(()=>{
-  const b=document.getElementById('reset');let armed=false,h;
-  const dis=()=>{armed=false;b.textContent='Schicht leeren';b.style.color=''};
-  b.onclick=()=>{
-    if(!armed){armed=true;b.textContent='Wirklich leeren?';b.style.color='var(--bad)';h=setTimeout(dis,4000);return}
-    clearTimeout(h);dis();const keep={weg:S.weg,wegStd:S.wegStd,wegU:S.wegU,profiles:S.profiles,tasks:S.tasks,teile:S.teile,maschStd:S.maschStd,view:S.view};S=Object.assign(def(),keep);save();render();
-  };
-})();
-
-document.getElementById('addTask').onclick=()=>{
-  const i=document.getElementById('newTask'),v=i.value.trim();
-  if(v&&!S.tasks.includes(v)){S.tasks.push(v);save();render()}
-  i.value='';
-};
-document.getElementById('newTask').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('addTask').click()});
-/* ===== Erfassen, Daten, Bibliothek, Wegzeiten ===== */
-const str=v=>String(v??'').slice(0,300);
-const touch=p=>{p.u=Date.now()};
-const pkey=p=>(p.name||'')+'|'+(p.teil||'').trim().toLowerCase();
-const MODEKEYS=['teil','int','fix'],WKKEYS=['haupt','neben','hart','weich'];
-let editIdx=null;
-const expOff=new Set();let expWeg=true,expTasks=true;
-
-function normProfile(r){
-  r=r||{};
-  const p={name:str(r.name).trim(),teil:str(r.teil).trim(),art:r.art==='robot'?'robot':'hand',zyk:str(r.zyk),zu:r.zu==='s'?'s':'min',note:str(r.note),u:+r.u||0,rows:[]};
-  (Array.isArray(r.rows)?r.rows:[]).slice(0,60).forEach(x=>{
-    if(!x||!str(x.task).trim())return;
-    const row={task:str(x.task).trim(),min:str(x.min),unit:x.unit==='s'?'s':'min',mode:MODEKEYS.includes(x.mode)?x.mode:'fix',n:str(x.n),ml:null,fg:str(x.fg),note:str(x.note)};
-    if(WKKEYS.includes(x.wk))row.wk=x.wk;
-    p.rows.push(row);
-  });
-  return p;
-}
-function profSum(p){let a=0,fx=0;p.rows.forEach(r=>{const t=Math.max(0,num(r.min))/(r.unit==='s'?60:1),n=numI(r.n);if(r.mode==='teil')a+=t;else if(r.mode==='int'){if(n>=1)a+=t/n}else fx+=t*n});return {a,fx}}
-const profTitle=p=>p.name===OTHER?('Andere: '+(p.teil||'ohne Bezeichnung')):((p.name||'Maschine fehlt')+(p.teil?' · '+p.teil:''));
-function profMeta(p){
-  const s=profSum(p),nr=p.rows.filter(r=>r.task).length,bits=[];
-  if(p.name&&p.name!==OTHER&&num(p.zyk)>0)bits.push('Zyklus '+fm(num(p.zyk))+' '+(p.zu==='s'?'s':'min'));
-  bits.push(nr+' Aufgabe'+(nr===1?'':'n'));
-  if(s.a>0)bits.push(fm(s.a)+' min je Teil');
-  if(s.fx>0)bits.push(fm(s.fx)+' min je Schicht');
-  return bits.join(' · ');
-}
-const byTitle=(x,y)=>profTitle(x.p).localeCompare(profTitle(y.p),'de');
-
-/* ---------- Stoppuhr ---------- */
-let SW=null;
-const swFmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const swSel=d=>d.t==='weg'?`[data-sw="weg"][data-k="${CSS.escape(d.k)}"]`:d.t==='zyk'?'[data-sw="zyk"]':`[data-sw="row"][data-ri="${d.ri}"]`;
-const swBtns=d=>[...document.querySelectorAll(swSel(d))];
-function swPaint(){if(!SW)return;const txt='■ '+swFmt(Date.now()-SW.t0);swBtns(SW.d).forEach(b=>{b.textContent=txt;b.classList.add('run')})}
-function swReattach(){if(SW)swPaint()}
-function swStop(write){
-  if(!SW)return;
-  clearInterval(SW.iv);const {d,t0,pi}=SW;SW=null;
-  swBtns(d).forEach(b=>{b.textContent='⏱';b.classList.remove('run')});
-  if(!write)return;
-  const sec=Math.max(0.1,Math.round((Date.now()-t0)/100)/10),v=String(sec).replace('.',',');
-  if(d.t==='weg'){S.weg[d.k]=v;S.wegU=Date.now();save();renderWeg();return}
-  const p=S.profiles[pi];if(!p)return;
-  if(d.t==='zyk'){p.zyk=v;p.zu='s'}else{const r=p.rows[d.ri];if(!r)return;r.min=v;r.unit='s'}
-  touch(p);save();renderCap();
-}
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-sw]');if(!b)return;
-  const d=b.dataset.sw==='weg'?{t:'weg',k:b.dataset.k}:b.dataset.sw==='zyk'?{t:'zyk'}:{t:'row',ri:+b.dataset.ri};
-  if(SW&&JSON.stringify(SW.d)===JSON.stringify(d)){swStop(true);return}
-  swStop(false);
-  SW={d,t0:Date.now(),pi:editIdx,iv:setInterval(swPaint,200)};swPaint();
-});
-
-/* ---------- Erfassen ---------- */
-const capMsg=t=>{const m=document.getElementById('capMsg');if(!m)return;m.textContent=t;clearTimeout(capMsg.h);capMsg.h=setTimeout(()=>m.textContent='',9000)};
-function capRow(p,r,ri){
-  const oth=p.name===OTHER,mode=oth?'fix':r.mode,u=r.unit==='s'?'s':'min',wk=effWk({...r,mode});
-  const opts=S.tasks.map(t=>`<option${t===r.task?' selected':''}>${esc(t)}</option>`).join('')+(r.task&&!S.tasks.includes(r.task)?`<option selected>${esc(r.task)}</option>`:'');
-  const taskEl=r._new
-    ?`<input type="text" data-rf="newtask" placeholder="Name der neuen Aufgabe, dann Enter" aria-label="Neue Aufgabe" autofocus>`
-    :`<select data-rf="task" aria-label="Aufgabe"><option value="">Aufgabe wählen</option>${opts}<option value="__new__">＋ Neue Aufgabe …</option></select>`;
-  const wkOpts=mode==='teil'?[['haupt','Maschine steht dabei (Haupttätigkeit)'],['neben','Flexibel bis Schichtende (Nebentätigkeit)']]:[['hart','Maschine steht, wenn nicht rechtzeitig'],['weich','Maschine läuft weiter (nur Verspätung)']];
-  return `<div class="crow" data-pr="${ri}">
-    ${taskEl}
-    <div class="line"><div class="fld"><input type="text" inputmode="decimal" data-rf="min" placeholder="Zeit" aria-label="Zeit" value="${esc(r.min)}"><select class="us" data-rf="unit" aria-label="Einheit"><option value="min"${u==='min'?' selected':''}>min</option><option value="s"${u==='s'?' selected':''}>s</option></select></div><button class="swb" data-sw="row" data-ri="${ri}" aria-label="Zeit stoppen">⏱</button></div>
-    ${oth?'':`<div><label>Bezug</label><select data-rf="mode">${MODES.map(([k,l])=>`<option value="${k}"${k===mode?' selected':''}>${l}</option>`).join('')}</select></div>`}
-    ${mode==='int'?fl(`<input type="text" inputmode="numeric" data-rf="n" placeholder="10" aria-label="Intervall" value="${esc(r.n)}">`,'. Teil','jedes'):mode==='fix'?fl(`<input type="text" inputmode="numeric" data-rf="n" aria-label="Anzahl pro Schicht" value="${esc(r.n)}">`,'× pro Schicht','','wide'):''}
-    ${mode!=='fix'?`<div><label>Wirkung im Ablaufplan</label><select data-rf="wk">${wkOpts.map(([k,l])=>`<option value="${k}"${k===wk?' selected':''}>${l}</option>`).join('')}</select></div>`:''}
-    ${mode==='int'&&wk==='hart'?`<div><label>danach Freigabemessung</label>${fl(`<input type="text" inputmode="decimal" data-rf="fg" placeholder="0" aria-label="Freigabemessung" value="${esc(r.fg)}">`,u)}</div>`:''}
-    ${oth?`<input type="text" data-rf="note" placeholder="Bemerkung (z. B. welches Teil, was genau gemacht wird)" aria-label="Bemerkung" value="${esc(r.note)}">`:''}
-    <button class="ghost" data-cap="delRow">Aufgabe entfernen</button>
-  </div>`;
-}
-function capSumText(p){const s=profSum(p);return 'Summe: '+fm(s.a)+' min je Teil'+(s.fx>0?' + '+fm(s.fx)+' min je Schicht':'')}
-function capSumUpd(){const e=document.getElementById('capSum');const p=S.profiles[editIdx];if(e&&p)e.textContent=capSumText(p)}
-function capForm(p){
-  const oth=p.name===OTHER;
-  return `<section class="card capform">
-    <div class="caphead"><button class="primary big" data-cap="back">‹ Fertig</button><button class="ghost big" data-cap="del">Löschen</button></div>
-    <label>Maschine</label>
-    <select data-pf="name" aria-label="Maschine"><option value="">Maschine wählen</option>${MASCH.map(m=>`<option value="${esc(m)}"${m===p.name?' selected':''}>${esc(m)}</option>`).join('')}</select>
-    <label>${oth?'Bezeichnung':'Teilenummer'}</label>
-    <input type="text" data-pf="teil" ${oth?'':'list="teileList" '}autocomplete="off" placeholder="${oth?'z. B. Besprechung, Material holen':'z. B. 4711'}" aria-label="${oth?'Bezeichnung':'Teilenummer'}" value="${esc(p.teil)}">
-    ${oth?'':`<label>Betriebsart</label>
-    <select data-pf="art" aria-label="Betriebsart"><option value="hand"${p.art!=='robot'?' selected':''}>Von Hand bedient</option><option value="robot"${p.art==='robot'?' selected':''}>Robotisiert</option></select>
-    <label>Zykluszeit pro Teil</label>
-    <div class="line"><div class="fld"><input type="text" inputmode="decimal" data-pf="zyk" placeholder="0" aria-label="Zykluszeit" value="${esc(p.zyk)}"><select class="us" data-pf="zu" aria-label="Einheit"><option value="min"${p.zu!=='s'?' selected':''}>min</option><option value="s"${p.zu==='s'?' selected':''}>s</option></select></div><button class="swb" data-sw="zyk" aria-label="Zeit stoppen">⏱</button></div>`}
-    <label>Bemerkung (optional)</label>
-    <input type="text" data-pf="note" autocomplete="off" aria-label="Bemerkung" value="${esc(p.note)}">
-    <div class="ph3">Aufgaben</div>
-    ${p.rows.map((r,ri)=>capRow(p,r,ri)).join('')}
-    <button class="big" data-cap="addRow" style="margin-top:12px;width:100%">＋ Aufgabe</button>
-    <div class="hint" id="capSum" style="margin-top:12px">${capSumText(p)}</div>
-  </section>`;
-}
-function renderCap(){
-  const el=document.getElementById('capList');if(!el)return;
-  if(editIdx!=null&&S.profiles[editIdx]){el.innerHTML=capForm(S.profiles[editIdx]);swReattach();return}
-  editIdx=null;
-  const items=S.profiles.map((p,i)=>({p,i})).sort(byTitle);
-  el.innerHTML=`<div class="capbar"><button class="primary big" data-cap="new">＋ Neue Aufnahme</button><button class="big" data-cap="newOther">＋ Andere Tätigkeit</button></div>`
-   +(items.length?items.map(({p,i})=>`<button class="pcard" data-cap="edit" data-i="${i}"><b>${esc(profTitle(p))}</b><span>${esc(profMeta(p))}</span></button>`).join('')
-   :`<div class="empty">Noch keine Aufnahmen. Tippe auf „Neue Aufnahme“, wähle die Maschine, gib die Teilenummer ein und trage die Aufgaben mit ihren Zeiten ein. Mit ⏱ stoppst du die Zeit direkt.</div>`);
-}
-function capDone(){
-  swStop(false);
-  const p=S.profiles[editIdx];
-  if(p){
-    p.rows=p.rows.filter(r=>r.task).map(r=>{delete r._new;return r});
-    if(!p.name&&!p.teil&&!p.rows.length){S.profiles.splice(editIdx,1)}
-    else{
-      if(p.teil&&p.name!==OTHER&&!S.teile.includes(p.teil)){S.teile.push(p.teil);S.teile.sort();updTeile()}
-      const dup=S.profiles.some((x,i)=>i!==editIdx&&pkey(x)===pkey(p));
-      capMsg(!p.name?'Hinweis: Es fehlt noch die Maschine. Ohne sie wird die Aufnahme nicht exportiert.':dup?'Hinweis: Für diese Maschine und dieses Teil gibt es schon eine Aufnahme. Beim Zusammenführen gilt die zuletzt geänderte.':'Gespeichert. Unter „Daten“ kannst du alles als Text ausgeben.');
-    }
-  }
-  editIdx=null;save();renderCap();renderLib();renderData();window.scrollTo(0,0);
-}
-function onCap(e){
-  const t=e.target;if(!t.closest||!t.closest('#capList'))return;
-  const p=S.profiles[editIdx];if(!p)return;
-  const sel=t.tagName==='SELECT',pf=t.dataset.pf,rf=t.dataset.rf;
-  if(!pf&&!rf)return;
-  if(rf==='newtask'){if(e.type!=='change')return}
-  else if(sel!==(e.type==='change'))return;
-  if(['zyk','min','n','fg'].includes(pf||rf))t.classList.toggle('bad',!okNum(t.value));
-  if(pf){
-    p[pf]=t.value;
-    if(pf==='name'){
-      p.art=isRobot(t.value)?'robot':'hand';
-      if(t.value===OTHER)p.rows.forEach(r=>{r.mode='fix';if(!r.n)r.n='1'});
-      touch(p);save();renderCap();return;
-    }
-  }else{
-    const ri=+t.closest('[data-pr]').dataset.pr,r=p.rows[ri];if(!r)return;
-    if(rf==='newtask'){const v=t.value.trim();r._new=false;if(v){if(!S.tasks.includes(v))S.tasks.push(v);r.task=v}touch(p);save();renderCap();return}
-    if(rf==='task'&&t.value==='__new__'){r._new=true;renderCap();return}
-    r[rf]=t.value;
-    if(rf==='mode'){r.n=t.value==='fix'?'1':'';r.wk=undefined;r.fg=''}
-    if(rf==='mode'||rf==='wk'||rf==='task'){touch(p);save();renderCap();return}
-  }
-  touch(p);save();capSumUpd();
-}
-document.addEventListener('input',onCap);
-document.addEventListener('change',onCap);
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-cap]');if(!b)return;
-  const a=b.dataset.cap;
-  if(a==='new'||a==='newOther'){
-    swStop(false);const oth=a==='newOther';
-    S.profiles.push({name:oth?OTHER:'',teil:'',art:'hand',zyk:'',zu:'min',note:'',u:Date.now(),rows:[{task:'',min:'',unit:'min',mode:oth?'fix':'teil',n:oth?'1':'',ml:null}]});
-    editIdx=S.profiles.length-1;save();renderCap();window.scrollTo(0,0);return;
-  }
-  if(a==='edit'){swStop(false);editIdx=+b.dataset.i;renderCap();window.scrollTo(0,0);return}
-  const p=S.profiles[editIdx];if(!p)return;
-  if(a==='addRow'){const oth=p.name===OTHER;p.rows.push({task:'',min:'',unit:'min',mode:oth?'fix':'teil',n:oth?'1':'',ml:null});touch(p);save();renderCap();return}
-  if(a==='delRow'){swStop(false);const ri=+b.closest('[data-pr]').dataset.pr;p.rows.splice(ri,1);if(!p.rows.length){const oth=p.name===OTHER;p.rows.push({task:'',min:'',unit:'min',mode:oth?'fix':'teil',n:oth?'1':'',ml:null})}touch(p);save();renderCap();return}
-  if(a==='del'){
-    if(b.dataset.armed){swStop(false);S.profiles.splice(editIdx,1);editIdx=null;save();renderCap();renderLib();renderData();return}
-    b.dataset.armed='1';b.textContent='Wirklich löschen?';b.style.color='var(--bad)';
-    setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Löschen';b.style.color=''}},4000);return;
-  }
-  if(a==='back')capDone();
-});
-
-/* ---------- Austausch-Text ---------- */
-function encodeData(d){
-  const bytes=new TextEncoder().encode(JSON.stringify(d));let bin='';
-  for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
-  return btoa(bin).replace(/(.{72})/g,'$1\n').trim();
-}
-function decodeData(txt){
-  const i=txt.indexOf('#BEGIN#'),j=i<0?-1:txt.indexOf('#ENDE#',i+7);
-  if(i<0||j<0)throw new Error('marker');
-  let b=txt.slice(i+7,j).replace(/[^A-Za-z0-9+\/]/g,'');
-  while(b.length%4)b+='=';
-  const bin=atob(b),u=new Uint8Array(bin.length);
-  for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
-  return JSON.parse(new TextDecoder().decode(u));
-}
-function exportPayload(){
-  const prof=S.profiles.filter(p=>p.name&&!expOff.has(pkey(p))).map(normProfile);
-  const d={f:'auslastung',v:1,t:Date.now(),prof};
-  if(expWeg){const w={};Object.keys(S.weg).forEach(k=>{if(clean(S.weg[k])!=='')w[k]=String(S.weg[k])});d.weg=w;d.wegU=S.wegU||0;d.wegStd=S.wegStd}
-  if(expTasks)d.tasks=S.tasks.slice();
-  return d;
-}
-function exportText(){
-  const d=exportPayload(),nw=d.weg?Object.keys(d.weg).length:0;
-  const when=new Date().toLocaleString('de-AT',{dateStyle:'short',timeStyle:'short'});
-  return `AUSLASTUNG-DATEN v1 · ${d.prof.length} Aufnahme${d.prof.length===1?'':'n'} · ${nw} Wegzeit${nw===1?'':'en'} · ${when}\nBitte alles unverändert in der App unter „Daten“ einfügen.\n#BEGIN#\n${encodeData(d)}\n#ENDE#`;
-}
-function renderData(){
-  const L=document.getElementById('expList');if(!L)return;
-  const nw=Object.keys(S.weg).filter(k=>clean(S.weg[k])!=='').length;
-  const items=S.profiles.map((p,i)=>({p,i})).filter(({p})=>p.name).sort(byTitle);
-  L.innerHTML=`<label class="chk"><input type="checkbox" data-exp="weg"${expWeg?' checked':''}> Wegzeiten (${nw} Werte)</label>
-    <label class="chk"><input type="checkbox" data-exp="tasks"${expTasks?' checked':''}> Aufgabenliste (${S.tasks.length})</label>
-    <div class="ph3">Aufnahmen</div>`
-    +(items.length?items.map(({p})=>`<label class="chk"><input type="checkbox" data-exp="p" data-k="${esc(pkey(p))}"${expOff.has(pkey(p))?'':' checked'}> <span>${esc(profTitle(p))}</span></label>`).join(''):'<div class="hint">Noch keine Aufnahmen vorhanden.</div>');
-  document.getElementById('expText').value=exportText();
-}
-document.addEventListener('change',e=>{
-  const t=e.target;if(t.dataset.exp===undefined)return;
-  if(t.dataset.exp==='weg')expWeg=t.checked;
-  else if(t.dataset.exp==='tasks')expTasks=t.checked;
-  else{if(t.checked)expOff.delete(t.dataset.k);else expOff.add(t.dataset.k)}
-  document.getElementById('expText').value=exportText();
-});
-const expMsg=t=>{const m=document.getElementById('expMsg');m.textContent=t;clearTimeout(expMsg.h);expMsg.h=setTimeout(()=>m.textContent='',10000)};
-document.getElementById('expCopy').onclick=async()=>{
-  const ta=document.getElementById('expText');ta.value=exportText();
-  if(await copyText(ta.value))expMsg('Kopiert. Jetzt in eine Nachricht, Notiz oder Mail einfügen.');
-  else{ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);expMsg('Kopieren geht hier nicht. Der Text ist markiert: lange tippen und „Kopieren“ wählen.')}
-};
-document.getElementById('expText').addEventListener('focus',e=>{e.target.select()});
-function importText(txt){
-  let d;
-  try{d=decodeData(txt)}catch(e){return {ok:false,t:'Der Text konnte nicht gelesen werden. Füge den ganzen Text ein, mit den Zeilen #BEGIN# und #ENDE#.'}}
-  if(!d||d.f!=='auslastung'||!d.v)return {ok:false,t:'Das ist kein Text aus dieser App.'};
-  let nNew=0,nUpd=0,nOld=0,nWeg=0;
-  (Array.isArray(d.prof)?d.prof:[]).slice(0,500).forEach(raw=>{
-    const p=normProfile(raw);if(!p.name)return;
-    const k=pkey(p),i=S.profiles.findIndex(x=>pkey(x)===k);
-    if(i<0){S.profiles.push(p);nNew++}
-    else if(p.u>(S.profiles[i].u||0)){S.profiles[i]=p;nUpd++}
-    else nOld++;
-    addTasks(p.rows);
-    if(p.teil&&p.name!==OTHER&&!S.teile.includes(p.teil))S.teile.push(p.teil);
-  });
-  if(d.weg&&typeof d.weg==='object'){
-    const newer=(+d.wegU||0)>(S.wegU||0);
-    Object.keys(d.weg).forEach(k=>{
-      const v=str(d.weg[k]);if(!k.includes('|')||clean(v)==='')return;
-      const cur=S.weg[k];
-      if(cur===undefined||clean(cur)===''||newer){if(cur!==v)nWeg++;S.weg[k]=v}
-    });
-    if(newer){S.wegU=+d.wegU;if(d.wegStd!=null&&clean(d.wegStd)!=='')S.wegStd=str(d.wegStd)}
-  }
-  if(Array.isArray(d.tasks))d.tasks.slice(0,200).forEach(t=>{t=str(t).trim();if(t&&!S.tasks.includes(t))S.tasks.push(t)});
-  S.teile.sort();save();renderCap();renderLib();renderData();renderWeg();renderTasks();updTeile();
-  const parts=[];
-  if(nNew)parts.push(nNew+' neue Aufnahme'+(nNew===1?'':'n'));
-  if(nUpd)parts.push(nUpd+' aktualisiert');
-  if(nOld)parts.push(nOld+' unverändert (lokal neuer oder gleich)');
-  if(nWeg)parts.push(nWeg+' Wegzeit'+(nWeg===1?'':'en')+' übernommen');
-  return {ok:true,t:parts.length?'Eingelesen: '+parts.join(', ')+'.':'Eingelesen. Es gab nichts Neues.'};
-}
-document.getElementById('impBtn').onclick=()=>{
-  const m=document.getElementById('impMsg'),r=importText(document.getElementById('impText').value||'');
-  m.hidden=false;m.className='vd'+(r.ok?'':' b');m.textContent=r.t;
-  if(r.ok)document.getElementById('impText').value='';
-};
-
-/* ---------- Bibliothek im Planer ---------- */
-const inShift=p=>S.blocks.some(b=>b.name===p.name&&(b.teil||'').trim().toLowerCase()===(p.teil||'').trim().toLowerCase());
-function blockFromProfile(p){
-  const b=newBlock();
-  b.name=p.name;b.teil=p.teil||'';b.art=p.art==='robot'?'robot':'hand';b.zyk=p.zyk||'';b.zu=p.zu==='s'?'s':'min';
-  b.rows=p.rows.filter(r=>r.task).map(cloneRow);
-  if(!b.rows.length)b.rows=[newRow()];
-  if(p.name===OTHER)b.rows.forEach(r=>{r.mode='fix';if(!r.n)r.n='1'});
-  return b;
-}
-const libMsg=t=>{const m=document.getElementById('libMsg');if(!m)return;m.textContent=t;clearTimeout(libMsg.h);libMsg.h=setTimeout(()=>m.textContent='',9000)};
-function renderLib(){
-  const el=document.getElementById('libList');if(!el)return;
-  const q=(document.getElementById('libSearch').value||'').toLowerCase().trim();
-  const items=S.profiles.map((p,i)=>({p,i})).filter(({p})=>p.name&&(!q||(profTitle(p)+' '+(p.note||'')).toLowerCase().includes(q))).sort(byTitle);
-  el.innerHTML=items.length?items.map(({p,i})=>`<div class="lrow"><div><b>${esc(profTitle(p))}</b><div class="lmeta">${esc(profMeta(p))}</div></div>${inShift(p)?'<span class="lin">In Schicht ✓</span>':`<button class="primary" data-lib="add" data-i="${i}">Zur Schicht</button>`}</div>`).join('')
-    :`<div class="empty">${S.profiles.length?'Keine Aufnahme gefunden.':'Noch keine Aufnahmen. Lege sie unter „Erfassen“ an oder lies den Text vom Handy unter „Daten“ ein.'}</div>`;
-}
-document.getElementById('libSearch').addEventListener('input',renderLib);
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-lib="add"]');if(!b)return;
-  const p=S.profiles[+b.dataset.i];if(!p||inShift(p))return;
-  if(S.blocks.length===1&&!S.blocks[0].name&&S.blocks[0].rows.every(r=>!r.task))S.blocks=[];
-  S.blocks.push(blockFromProfile(p));
-  save();render();
-  libMsg(profTitle(p)+' ist in der Schicht. Trage unten die Stückzahl ein, sonst gilt die ganze Schicht als Laufzeit.');
-});
-
-/* ---------- Wegzeiten ---------- */
-const WEGN=MASCH.filter(x=>x!==OTHER),wkey=(a,b)=>[a,b].sort().join('|');
-function renderWeg(){
-  document.querySelectorAll('.wegStdC').forEach(i=>i.value=S.wegStd);
-  const html=WEGN.slice(0,-1).map((a,i)=>`<h4>Von ${esc(a)}</h4><div class="wgrid">${WEGN.slice(i+1).map(b=>{const k=wkey(a,b);return `<div class="wr"><span>→ ${esc(b)}</span><div class="fld"><input type="text" inputmode="decimal" data-w="${esc(k)}" aria-label="Weg ${esc(a)} nach ${esc(b)} in Sekunden" value="${esc(S.weg[k]??'')}"><span class="u">s</span></div><button class="swb" data-sw="weg" data-k="${esc(k)}" aria-label="Weg stoppen">⏱</button></div>`}).join('')}</div>`).join('');
-  document.querySelectorAll('.wegGridC').forEach(g=>g.innerHTML=html);
-  swReattach();
-}
-document.addEventListener('input',e=>{
-  const t=e.target;if(t.dataset.w===undefined)return;
-  if(t.dataset.w==='std')S.wegStd=t.value;
-  else if(clean(t.value)==='')delete S.weg[t.dataset.w];else S.weg[t.dataset.w]=t.value;
-  S.wegU=Date.now();
-  t.classList.toggle('bad',!okNum(t.value));
-  const po=document.getElementById('planOut');if(po&&po.firstElementChild)po.classList.add('stale');
-  save();
-});
-document.addEventListener('click',async e=>{
-  const b=e.target.closest('[data-wegcopy]');if(!b)return;
-  const rows=[['Von','Nach','Sekunden']];
-  WEGN.forEach((a,i)=>WEGN.slice(i+1).forEach(c=>rows.push([a,c,String(S.weg[wkey(a,c)]??'')])));
-  const m=b.closest('section').querySelector('.wegMsgC'),ok=await copyText(rows.map(r=>r.join('\t')).join('\n'));
-  m.textContent=ok?'Kopiert. In Excel einfügen (Strg+V).':'Kopieren wurde vom Browser blockiert.';
-  setTimeout(()=>m.textContent='',8000);
-});
+/* ---------- Eingabefelder: data-p = Pfad im Datenbestand ---------- */
+const inp=(label,path,val,attr="")=>`<label>${label}<input data-p="${path}" value="${esc(val)}" ${attr}></label>`;
+const num=(label,path,val)=>inp(label,path,val,'inputmode="decimal"');
+const sel=(label,path,val,opts)=>`<label>${label}<select data-p="${path}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${v===val?"selected":""}>${esc(t)}</option>`).join("")}</select></label>`;
+const chk=(label,path,val)=>`<label class="row" style="min-height:44px"><input type="checkbox" data-p="${path}" ${val?"checked":""}> ${label}</label>`;
+const btn=(t,act,arg="",cls="")=>`<button class="${cls}" data-act="${act}" data-arg="${esc(arg)}">${t}</button>`;
+function taskRows(list,path,free){return list.map((t,j)=>`<div class="task">
+${inp("Aufgabe",`${path}.${j}.name`,t.name,'list="tasknames"')}${free?inp("Artikelnummer",`${path}.${j}.article`,t.article):""}${num(free?"Zeit je Stück":"Zeit",`${path}.${j}.time`,t.time)}
+${sel("Einheit",`${path}.${j}.unit`,t.unit,[["min","min"],["s","Sek."]])}
+${free?sel("Berechnung",`${path}.${j}.mode`,t.mode==="shift"||t.mode==="end"?t.mode:"every",[["shift","pauschal pro Schicht"],["end","am Schichtende"],["every","pro Stück"]]):sel("Berechnung",`${path}.${j}.mode`,t.mode,[["part","pro Teil"],["every","alle X Teile"],["shift","pauschal pro Schicht"],["end","am Schichtende"]])}
+${t.mode==="every"?num(free?"Stückzahl":"X Teile",`${path}.${j}.n`,t.n):""}
+${t.mode==="shift"||t.mode==="end"?num("Wie oft (leer = 1)",`${path}.${j}.times`,t.times||""):""}
+${!free&&t.mode==="part"?chk("Maschine steht dabei (nur manuell)",`${path}.${j}.stops`,t.stops):""}${!free&&t.mode==="every"?chk("Maschine steht, bis erledigt",`${path}.${j}.stops`,t.stops):""}${!free?chk("📌 Gehört zur Maschine",`${path}.${j}.pin`,t.pin):""}
+${btn("Speichern als Baustein","saveTask",`${path}.${j}`)}${btn("Entfernen","delItem",`${path}.${j}`,"del")}</div>`).join("")}
+const taskLabel=t=>t.name+(t.article?" · "+t.article:"");
+const taskAdd=(path,machine)=>`<div class="row">${btn("＋ Neue Aufgabe","addTask",path)}${(()=>{const l=db.tasks.filter(t=>!machine||!t.machines?.length||t.machines.includes(machine));return l.length?`<select data-addtask="${path}" style="width:auto"><option value="">＋ Gespeicherte Aufgabe…</option>${l.map(t=>`<option value="${esc(t.id)}">${esc(taskLabel(t))}</option>`).join("")}</select>`:""})()}</div>`;
 
 /* ---------- Ansichten ---------- */
-const VIEWS=['erfassen','planen','daten'];
-function setView(v,noScroll){
-  if(!VIEWS.includes(v))v='planen';
-  swStop(false);S.view=v;save();
-  VIEWS.forEach(x=>{document.getElementById('view'+x[0].toUpperCase()+x.slice(1)).hidden=x!==v});
-  document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.tab===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  if(v==='erfassen')renderCap();
-  if(v==='planen'){renderLib();calc()}
-  if(v==='daten')renderData();
-  if(!noScroll)window.scrollTo(0,0);
-}
-document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setView(b.dataset.tab)});
-let planT;
-function schedPlan(){
-  clearTimeout(planT);
-  planT=setTimeout(()=>{
-    if(S.view!=='planen')return;
-    if(!S.blocks.some(b=>!isOther(b)&&zykMin(b)>0&&effStk(b)>0))return;
-    const bt=document.getElementById('planBtn');if(bt&&bt.disabled)return;
-    runPlan('plan');
-  },900);
-}
+function entryCard(e,i){const p=`plan.entries.${i}`,r=e.mode==="robot",b=e.backlog;
+return `<section class="card"><div class="row between"><h2>${i+1}. ${esc(e.name||"Maschine")} <span class="mut">Priorität ${i+1}</span></h2><div class="row">${i?btn("↑","up",i):""}${i<db.plan.entries.length-1?btn("↓","down",i):""}${btn("✕","delEntry",i,"del")}</div></div>
+<div class="picks"><select data-pick="machines" data-i="${i}"><option value="">Maschine laden…</option>${db.machines.map(m=>`<option value="${esc(m.id)}">${esc(m.name)} ${esc(m.number)}</option>`).join("")}</select>
+<select data-pick="articles" data-i="${i}"><option value="">Artikel laden…</option>${db.articles.map(a=>`<option value="${esc(a.id)}">${esc(a.number)} ${esc(a.name)}</option>`).join("")}</select></div>
+<div class="grid">${inp("Maschine",p+".name",e.name)}${sel("Betriebsart",p+".mode",e.mode,[["manual","Manuell"],["robot","Robotisiert"]])}${inp("Artikelnummer",p+".article",e.article)}
+${num("Laufzeit je Teil (min oder m:ss)",p+".cycle",e.cycle)}
+${r?num("Roboterzeit je Teil",p+".robot",e.robot):num("Entnehmen + bestücken (min)",p+".handling",e.handling)}</div>${r?`<button data-act="addFill" data-arg="${i}">+ Rohmaterial füllen</button>`:""}
+${r?"":chk("Läuft bei Schichtbeginn schon",p+".running",e.running)}${!r&&e.running?num(r?"Restzeit bis zum nächsten Teil (min)":"Restlaufzeit (min)",p+".rest",e.rest):""}
+<details ${b.on?"open":""}><summary>Teile aus der Vorschicht abräumen</summary>${chk("Berücksichtigen",p+".backlog.on",b.on)}<div class="grid">${num("Stückzahl (leer = aus Laufzeit)",p+".backlog.count",b.count)}${num("Mannlose Laufzeit (h)",p+".backlog.hours",b.hours)}${num("Zeit je Teil (min)",p+".backlog.time",b.time)}</div>${chk("Maschine steht, bis abgeräumt ist",p+".backlog.blocks",b.blocks)}</details>
+<details open><summary>Aufgaben dieser Maschine (${e.tasks.length})</summary>${taskRows(e.tasks,p+".tasks")}${taskAdd(p+".tasks",e.name)}</details>
+<div class="row">${btn("Maschine als Baustein speichern","saveMachine",i)}${btn("Artikel als Baustein speichern","saveArticle",i)}</div></section>`}
+function viewPlan(){const P=db.plan,E=P.entries;let walks="";
+for(let a=0;a<E.length;a++)for(let b=a+1;b<E.length;b++){const k=[E[a].uid,E[b].uid].sort().join("|");walks+=num(`${esc(E[a].name||a+1)} ↔ ${esc(E[b].name||b+1)}`,`plan.walk.${k}`,P.walk[k]??db.walks[nameKey(E[a].name,E[b].name)]??P.defaultWalk)}
+return `<section class="card"><h2>Schicht</h2><div class="grid">${inp("Datum","plan.date",P.date,'type="date"')}${inp("Mitarbeiter","plan.employee",P.employee)}${sel("Schicht","plan.shift",P.shift,Object.keys(SHIFTS).map(k=>[k,k]))}${inp("Beginn","plan.from",P.from,'type="time"')}${inp("Ende","plan.to",P.to,'type="time"')}${num("Pause (min)","plan.pause",P.pause)}${inp("Pausenbeginn (leer = Mitte)","plan.pauseAt",P.pauseAt,'type="time"')}${num("Puffer (%)","plan.buffer",P.buffer)}</div>
+${chk("Strikte Priorität: andere Maschinen nur, wenn ich rechtzeitig zurück bin","plan.strict",P.strict)}${P.strict?`<div class="grid">${num("Erlaubte Wartezeit (min)","plan.tolerance",P.tolerance)}</div>`:""}</section>
+${E.map(entryCard).join("")}<div class="row">${btn("＋ Maschine hinzufügen","addEntry","","pri")}</div>
+${E.length>1?`<section class="card"><h2>Laufwege je Richtung (min)</h2><div class="grid">${walks}</div></section>`:""}
+<datalist id="tasknames">${db.tasks.map(t=>`<option value="${esc(t.name)}">`).join("")}</datalist><section class="card"><h2>Sonstige Tätigkeiten</h2>${taskRows(P.extra,"plan.extra",true)}${taskAdd("plan.extra")}</section>
+<div id="res"></div>
+<section class="card"><h2>Tagesplan</h2><div class="row">${btn("Speichern","savePlan","","pri")}${btn("Als Datei exportieren","expPlan")}${btn("Neuer Plan","newPlan")}</div></section>`}
+function resultHtml(){const r=result;if(!r.rows.length&&!r.demand)return"";
+return `<section class="card"><h2>Ergebnis</h2><table><tr><th>Maschine</th><th>Teile / nötig</th><th>Stillstand*</th><th>Arbeit</th></tr>${r.rows.map(x=>`<tr><td>${esc(x.name)}</td><td><b>${x.parts}</b> / ${x.max}</td><td>${fmt(x.wait)} min</td><td>${fmt(x.need)} min</td></tr>`).join("")}</table>
+<p class="mut">*Maschine wartet auf dich, inkl. Pause. Laufwege: ${fmt(r.walked)} min. „Arbeit“ und Laufwege enthalten den Puffer. Tatsächlich verplant: ${fmt(r.busyPct)} % der Schicht ohne Pause.</p>${r.warn.map(w=>`<div class="warn">⚠ ${esc(w)}</div>`).join("")}</section>`}
+function viewTime(){const r=result,D=r.S.D,W=Math.max(700,D*3);const col={load:"#1479d0",task:"#a86ee0",walk:"#f0b832"};
+const bar=(a,b,c,t)=>`<i title="${esc(t)}" style="left:${a/D*100}%;width:${Math.max(.15,(b-a)/D*100)}%;background:${c}"></i>`;
+const pause=r.S.P?bar(r.S.ps,r.S.pe,"#56657d","Pause"):"";
+let hours="";for(let m=0;m<D;m+=60)hours+=`<span style="position:absolute;left:${m/D*100}%">${clock(m)}</span>`;
+return `<section class="card"><h2>Vorschlag für den Ablauf</h2><p class="mut">Blau: bestücken · Lila: Aufgaben · Gelb: Weg · Grau: Pause. Gilt, wenn alles nach Plan läuft.</p>
+<div class="tl"><div style="width:${W}px"><div class="mut" style="position:relative;height:20px">${hours}</div><div class="mut">Ich</div><div class="lane">${pause}${r.log.map(l=>bar(l.from,l.to,col[l.type],clock(l.from)+" "+l.label)).join("")}</div>
+${db.plan.entries.map((e,i)=>`<div class="mut">${esc(r.rows[i].name)} (Bedienung)</div><div class="lane">${r.log.filter(l=>l.m===i&&l.type!=="walk").map(l=>bar(l.from,l.to,col[l.type],clock(l.from)+" "+l.label)).join("")}</div>`).join("")}</div></div></section>
+<section class="card"><table>${r.log.map(l=>`<tr><td style="white-space:nowrap">${clock(l.from)}–${clock(l.to)}</td><td>${esc(l.label)}</td></tr>`).join("")||"<tr><td>Noch nichts geplant.</td></tr>"}</table></section>`}
+const LIB={machines:["Maschinen",[["name","Maschinenname"],["number","Kennnummer"],["mode","Betriebsart"]]],
+articles:["Artikel",[["number","Artikelnummer"],["name","Bezeichnung"],["machine","Vorschlag Maschine"],["cycle","Laufzeit je Teil"],["handling","Entnehmen + bestücken"],["robot","Roboterzeit"]]],
+tasks:["Aufgaben",[["name","Aufgabe"],["article","Artikelnummer"],["time","Zeit"],["unit","Einheit"],["mode","Berechnung"],["n","X Teile"]]]};
+function libField(k,i,f,l,v){const p=`${k}.${i}.${f}`;
+if(f==="mode")return k==="machines"?sel(l,p,v,[["manual","Manuell"],["robot","Robotisiert"]]):sel(l,p,v,[["part","pro Teil"],["every","alle X Teile"],["shift","pauschal pro Schicht"],["end","am Schichtende"]]);
+if(f==="unit")return sel(l,p,v,[["min","min"],["s","Sek."]]);return inp(l,p,v??"")}
+function viewLib(){return `<section class="card"><h2>Dateien</h2><div class="row">${btn("Dateien importieren","import","","pri")}${btn("Gesamtsicherung exportieren","backup")}</div></section>
+${Object.entries(LIB).map(([k,[title,fields]])=>`<section class="card"><h2>${title} (${db[k].length})</h2>${db[k].map((o,i)=>`<details><summary>${esc(k==="articles"?o.number+" "+o.name:k==="tasks"&&o.name?taskLabel(o):o.name||"(ohne Namen)")}</summary><div class="grid">${fields.map(([f,l])=>libField(k,i,f,l,o[f])).join("")}</div>${k==="tasks"&&db.machines.length?`<p class="mut">Gehört zu diesen Maschinen (wird beim Laden automatisch eingefügt):</p><div class="machs">${db.machines.map(m=>`<label class="row"><input type="checkbox" data-assign="${i}" value="${esc(m.name)}" ${o.machines?.includes(m.name)?"checked":""}> ${esc(m.name)}</label>`).join("")}</div>`:""}<div class="row">${btn("Exportieren","expItem",`${k}.${i}`)}${btn("Löschen","delLib",`${k}.${i}`,"del")}</div></details>`).join("")}${btn("＋ Neu","addLib",k)}</section>`).join("")}
+<section class="card"><h2>Gespeicherte Tagespläne (${db.plans.length})</h2>${db.plans.map((p,i)=>`<div class="row between"><span>${esc(p.date)} · ${esc(p.employee||"ohne Name")} · ${esc(p.shift)} · ${fmt(p.pct||0)} %</span><span class="row">${btn("Öffnen","openPlan",i)}${btn("✕","delPlan",i,"del")}</span></div>`).join("")}</section>`}
 
+/* ---------- Darstellung ---------- */
+const nameKey=(a,b)=>[a,b].sort().join("|");
+function resolved(){const p=JSON.parse(JSON.stringify(db.plan)),E=p.entries;
+for(let a=0;a<E.length;a++)for(let b=a+1;b<E.length;b++){const k=[E[a].uid,E[b].uid].sort().join("|"),v=db.walks[nameKey(E[a].name,E[b].name)];if((p.walk[k]??"")===""&&v!==undefined)p.walk[k]=v}
+E.forEach(e=>{const g=e.backlog;if(!parseT(g.count)&&parseT(g.hours)){const t=parseT(e.cycle)+(e.mode==="robot"?parseT(e.robot):0);if(t)g.count=String(Math.floor(parseT(g.hours)*60/t))}});return p}
+function compute(){result=simulate(resolved());const r=result,short=r.rows.filter(x=>x.max-x.parts>1);
+const st=r.pct>100?["Überlastet","var(--red)"]:short.length?["Engpass","var(--yellow)"]:r.pct>90?["Knapp","var(--yellow)"]:["Machbar","var(--green)"];
+r.rows.forEach(x=>{if(x.max>0&&!x.parts)r.warn.push(x.name+": kommt in diesem Plan nie zu einem Teil. Bei strikter Priorität passt die Bedienung in keine Lücke: „Erlaubte Wartezeit“ erhöhen, „Läuft bei Schichtbeginn schon“ setzen oder Reihenfolge ändern.")});
+$("gauge").innerHTML=`<div class="row between"><span class="big">${Math.round(r.pct)} %</span><span class="pill" style="background:${st[1]}">${st[0]}</span><span class="mut">${fmt(r.demand)} von ${fmt(r.S.net)} min (ohne Pause)${storeOk?"":" · ⚠ Speichern fehlgeschlagen"}</span></div><div class="track"><div style="width:${Math.min(100,r.pct)}%;background:${st[1]}"></div></div>`;
+if($("res"))$("res").innerHTML=resultHtml()}
+function render(){const open=[...document.querySelectorAll("details")].map(d=>d.open),y=scrollY;compute();
+$("main").innerHTML=tab==="plan"?viewPlan():tab==="time"?viewTime():viewLib();
+document.querySelectorAll("details").forEach((d,i)=>{if(open[i])d.open=true});
+document.querySelectorAll("nav button").forEach(b=>b.className=b.dataset.tab===tab?"on":"");
+if($("res"))$("res").innerHTML=resultHtml();scrollTo(0,y)}
+function getPath(path){return path.split(".").reduce((o,k)=>o[k],db)}
+
+/* ---------- Dateien ---------- */
+const clean=s=>String(s||"").replace(/[^\p{L}\p{N}_+-]+/gu,"")||"ohne";
+function download(name,type,data){const file=new File([JSON.stringify({app:"cnc-auslastung",version:2,type,data},null,2)],name,{type:"application/json"});
+if(navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(()=>{});return}
+const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const planName=p=>[p.entries.map(e=>clean(e.article)).join("+")||"ohne",p.entries.map(e=>clean(e.name)).join("+")||"ohne",p.date,clean(p.employee)].join("_").slice(0,150)+".json";
+const keyOf={machines:o=>o.name,articles:o=>o.number,tasks:o=>o.name+(o.article?"|"+o.article:""),plans:o=>[o.date,o.employee,o.shift].join("|")};
+const singular={machine:"machines",article:"articles",task:"tasks",plan:"plans"};
+const prefix={machines:"Maschine",articles:"Artikel",tasks:"Aufgabe"};
+// nur bekannte Felder mit passendem Typ übernehmen
+function shape(tpl,o){if(Array.isArray(tpl))return Array.isArray(o)?o:[];const r={...tpl};for(const k in tpl){const v=o?.[k];if(v===undefined)continue;
+ if(tpl[k]&&typeof tpl[k]==="object"&&!Array.isArray(tpl[k]))r[k]=k==="walk"?Object.fromEntries(Object.entries(v).map(([a,b])=>[a,String(b)])):shape(tpl[k],v);
+ else if(Array.isArray(tpl[k]))r[k]=Array.isArray(v)?v:[];else if(typeof tpl[k]==="boolean")r[k]=!!v;else r[k]=String(v)}return r}
+const cleanPlan=o=>{const p=shape(newPlan(),o);p.entries=p.entries.map(e=>{const x=shape(newEntry(),e);x.tasks=x.tasks.map(t=>shape(newTask(),t));return x});p.extra=p.extra.map(t=>shape(newTask(),t));p.pct=+o.pct||0;return p};
+const tpls={machines:()=>({id:uid(),name:"",number:"",mode:"manual",tasks:[]}),articles:()=>({id:uid(),number:"",name:"",machine:"",cycle:"",handling:"",robot:"",stock:"",fill:"",target:"",tasks:[]}),tasks:newTask};
+const cleanItem=(k,o)=>{if(k==="plans")return cleanPlan(o);const x=shape(tpls[k](),o);if(x.tasks)x.tasks=x.tasks.map(t=>shape(newTask(),t));return x};
+function put(kind,obj,ask=true){const list=db[kind],i=list.findIndex(x=>(kind!=="plans"&&x.id===obj.id)||keyOf[kind](x)===keyOf[kind](obj));
+ if(i<0){list.push(obj);return true}
+ if(ask&&!confirm(`„${keyOf[kind](obj)}“ ist schon vorhanden. Überschreiben?`))return false;obj.id=list[i].id;list[i]=obj;return true}
+const OLD_M=["CTX beta 800 - 1","CTX beta 800 - 2","HQR - 1","HQR - 2","HQR - 3","Multiplex 6200","NEXUS 200 M","NEXUS 350 M","NEXUS 900 M","INTEGREX - 1","INTEGREX - 2","CLX450 TC - 1","CLX450 TC - 2"];
+function oldTask(r,pin){const mode=r.mode==="int"?"every":r.mode==="fix"?"shift":"part",nm=String(r.task||"").toLowerCase();
+ const stops=mode==="part"?(r.wk?r.wk==="haupt":/einleg|bestück|aufspann|entnehm|start/.test(nm)):mode==="every"?(r.wk?r.wk==="hart":/werkzeug|späne|spaene|bestück|rohmaterial|behälter|behaelter/.test(nm)):false;
+ const n=parseT(r.n),time=mode==="shift"&&n>1?String(parseT(r.min)*n):String(r.min??"");
+ return{...newTask(),id:uid(),name:String(r.task),time,unit:r.unit==="s"?"s":"min",mode,n:mode==="every"?String(r.n??""):"",stops,pin}}
+function importOld(j){let n=0;const add=(k,o)=>{if(put(k,cleanItem(k,o),false))n++};
+ const rows=(l,pin)=>(Array.isArray(l)?l:[]).filter(r=>r&&r.task).map(r=>oldTask(r,pin));
+ const min=(v,u)=>v?String(Math.round(parseT(v)/(u==="s"?60:1)*1000)/1000).replace(".",","):"";
+ OLD_M.forEach(name=>add("machines",{id:uid(),name,mode:/NEXUS|INTEGREX/.test(name)?"manual":"robot",tasks:rows(j.machinePinned?.[name],true)}));
+ (j.auslastung.tasks||[]).forEach(t=>{if(!db.tasks.some(x=>x.name===t))add("tasks",{...newTask(),id:uid(),name:String(t)})});
+ const art={};for(const[nr,p]of Object.entries(j.articleProfiles||{}))art[nr]={number:nr,machine:p.mName||"",cycle:min(p.zyk,p.zu),tasks:rows(p.rows,false)};
+ for(const[m,o]of Object.entries(j.orders||{})){if(!o?.artNr)continue;const a=art[o.artNr]||(art[o.artNr]={number:o.artNr,machine:OLD_M[m]||"",tasks:[]});if(!a.cycle&&o.mpp)a.cycle=String(o.mpp).replace(".",",")}
+ Object.values(art).forEach(a=>add("articles",{id:uid(),...a}));
+ const sec=v=>String(Math.round(parseT(v)/60*1000)/1000).replace(".",",");
+ for(const[k,v]of Object.entries(j.travelPairs||{})){const[a,b]=k.split("-");if(OLD_M[a]&&OLD_M[b]&&v!=="")db.walks[nameKey(OLD_M[a],OLD_M[b])]=sec(v)}
+ if(j.travelDefaultSec!==undefined)db.plan.defaultWalk=sec(j.travelDefaultSec);
+ return n}
+$("file").onchange=async ev=>{let n=0,bad=[];for(const f of ev.target.files){try{const j=JSON.parse(await f.text());if(!j.app&&j.auslastung&&Array.isArray(j.emp)){if(confirm("Daten aus der alten Schichtplanung übernehmen? Gleichnamige Bausteine werden überschrieben."))n+=importOld(j);continue}
+ if(j.app!=="cnc-auslastung")throw 0;
+ if(j.data?.walks)Object.assign(db.walks,shape({walk:{}},{walk:j.data.walks}).walk);
+ if(j.type==="backup"){for(const k of ["machines","articles","tasks","plans"])(j.data[k]||[]).forEach(o=>{if(put(k,cleanItem(k,o)))n++})}
+ else{const k=singular[j.type];if(!k)throw 0;if(put(k,cleanItem(k,j.data)))n++}}catch(e){bad.push(f.name)}}
+ ev.target.value="";save();render();alert(n+" Einträge übernommen."+(bad.length?" Nicht lesbar: "+bad.join(", "):""))};
+
+/* ---------- Aktionen ---------- */
+const acts={
+ addEntry(){const e=newEntry();db.plan.entries.push(e)},
+ delEntry(i){if(confirm("Maschine aus dem Plan entfernen?"))db.plan.entries.splice(+i,1)},
+ up(i){const a=db.plan.entries;i=+i;[a[i-1],a[i]]=[a[i],a[i-1]]},down(i){const a=db.plan.entries;i=+i;[a[i+1],a[i]]=[a[i],a[i+1]]},
+ addFill(i){db.plan.entries[i].tasks.push({...newTask(),name:"Rohmaterial füllen",mode:"end",pin:true})},
+ addTask(path){const t=newTask();if(path==="plan.extra")t.mode="shift";getPath(path).push(t)},
+ delItem(path){const k=path.split("."),i=+k.pop();getPath(k.join(".")).splice(i,1)},
+ saveTask(path){const t=getPath(path);if(!t.name)return alert("Bitte zuerst einen Namen eingeben.");const old=db.tasks.find(x=>x.name===t.name&&(x.article||"")===(t.article||""));if(put("tasks",{...t,id:uid(),machines:old?.machines||[]}))alert("Aufgabe gespeichert.")},
+ saveMachine(i){const e=db.plan.entries[i];if(!e.name)return alert("Bitte Maschinennamen eingeben.");const old=db.machines.find(m=>m.name===e.name);if(put("machines",{id:uid(),name:e.name,number:old?.number||"",mode:e.mode,tasks:e.tasks.filter(t=>t.pin)}))alert("Maschine gespeichert.")},
+ saveArticle(i){const e=db.plan.entries[i];if(!e.article)return alert("Bitte Artikelnummer eingeben.");const old=db.articles.find(a=>a.number===e.article);
+  if(put("articles",{id:uid(),number:e.article,name:old?.name||"",machine:e.name,cycle:e.cycle,handling:e.handling,robot:e.robot,stock:e.stock,fill:e.fill,target:e.target,tasks:e.tasks.filter(t=>!t.pin)}))alert("Artikel gespeichert.")},
+ savePlan(){const p=JSON.parse(JSON.stringify(db.plan));p.pct=result.pct;if(put("plans",p))alert("Tagesplan gespeichert.")},
+ expPlan(){download(planName(db.plan),"plan",{...db.plan,pct:result.pct})},
+ newPlan(){if(confirm("Neuen leeren Plan beginnen? Nicht gespeicherte Änderungen gehen verloren."))db.plan=newPlan()},
+ openPlan(i){if(!confirm("Plan öffnen? Der aktuelle Plan wird ersetzt."))return;db.plan=cleanPlan(db.plans[i]);tab="plan"},
+ delPlan(i){if(confirm("Gespeicherten Plan löschen?"))db.plans.splice(+i,1)},
+ addLib(k){db[k].push(tpls[k]())},
+ delLib(path){const[k,i]=path.split(".");if(confirm("Baustein löschen?"))db[k].splice(+i,1)},
+ expItem(path){const[k,i]=path.split("."),o=db[k][i];download(`${prefix[k]}_${clean(k==="articles"?o.number:o.name)}${k==="tasks"&&o.article?"_"+clean(o.article):""}.json`,k.slice(0,-1),o)},
+ import(){$("file").click()},
+ backup(){download(`CNC_Sicherung_${today()}.json`,"backup",{walks:db.walks,machines:db.machines,articles:db.articles,tasks:db.tasks,plans:db.plans})}
+};
+document.addEventListener("click",ev=>{const t=ev.target.closest("[data-tab]");if(t){tab=t.dataset.tab;render();scrollTo(0,0);return}
+ const b=ev.target.closest("[data-act]");if(!b)return;acts[b.dataset.act](b.dataset.arg);save();if(b.dataset.act!=="import")render()});
+// Beim Tippen nur speichern und rechnen – Felder bleiben erhalten
+function setValue(el){const k=el.dataset.p.split("."),last=k.pop(),o=getPath(k.join("."));o[last]=el.type==="checkbox"?el.checked:el.value}
+document.addEventListener("input",ev=>{const el=ev.target;if(!el.dataset.p||el.tagName==="SELECT"||el.type==="checkbox")return;setValue(el);save();compute()});
+document.addEventListener("change",ev=>{const el=ev.target,d=el.dataset;
+ if(d.pick){const o=db[d.pick].find(x=>x.id===el.value),e=db.plan.entries[d.i];if(!o)return;
+  const copy=(list,pin)=>(list||[]).map(t=>({...t,id:uid(),pin}));
+  if(d.pick==="machines"){Object.assign(e,{name:o.name,mode:o.mode});const own=[...copy(o.tasks,true),...copy(db.tasks.filter(t=>t.machines?.includes(o.name)),true)];
+   e.tasks=[...own,...e.tasks.filter(t=>!t.pin&&!own.some(x=>x.name===t.name&&x.article===t.article))]}
+  else{for(const k of ["cycle","handling","robot","stock","fill","target"])e[k]=o[k]||"";e.article=o.number;if(o.tasks?.length)e.tasks=[...e.tasks.filter(t=>t.pin),...copy(o.tasks,false)]}}
+ else if(d.assign!==undefined){const t=db.tasks[d.assign];t.machines=(t.machines||[]).filter(n=>n!==el.value);if(el.checked)t.machines.push(el.value)}
+ else if(d.addtask){const o=db.tasks.find(x=>x.id===el.value);if(!o)return;const t={...o,id:uid()};if(d.addtask==="plan.extra"&&t.mode!=="shift"&&t.mode!=="end"){t.mode="every"}getPath(d.addtask).push(t)}
+ else if(d.p&&(el.tagName==="SELECT"||el.type==="checkbox")){setValue(el);if(d.p==="plan.shift"&&SHIFTS[el.value])[db.plan.from,db.plan.to]=SHIFTS[el.value]}
+ else return;
+ save();render()});
+if(!db.plan.entries.length)db.plan.entries.push(newEntry());
 render();
-setView(VIEWS.includes(S.view)?S.view:(innerWidth<760?'erfassen':'planen'),true);
-(()=>{const btn=document.getElementById('menuBtn'),nav=document.getElementById('tabs'),bar=document.getElementById('appbar');
-const show=o=>{nav.hidden=!o;btn.setAttribute('aria-expanded',o)};
-const label=()=>{const c=nav.querySelector('[aria-current="page"]');document.getElementById('menuCur').textContent=c?c.textContent:''};
-btn.onclick=()=>show(nav.hidden);
-nav.addEventListener('click',e=>{if(e.target.closest('[data-tab]'))show(false)});
-document.addEventListener('click',e=>{if(!bar.contains(e.target))show(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')show(false)});
-new MutationObserver(label).observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-current']});label();
-document.documentElement.style.setProperty('--hh',bar.offsetHeight+4+'px')})();
-</script>
-
-</body></html>
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
+</script></body></html>
